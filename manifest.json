@@ -1,6 +1,7 @@
 {
+  "id": "https://www.krishokseba.com/",
   "name": "কৃষক সেবা",
-  "short_name": "Krishok Seba",
+  "short_name": "কৃষক সেবা",
   "description": "কৃষকদের জন্য আধুনিক কৃষি তথ্য ও সেবা প্ল্যাটফর্ম",
   "start_url": "https://www.krishokseba.com/",
   "scope": "https://www.krishokseba.com/",
@@ -8,6 +9,9 @@
   "background_color": "#ffffff",
   "theme_color": "#2e7d32",
   "orientation": "portrait",
+  "lang": "bn",
+  "dir": "ltr",
+  "categories": ["education", "lifestyle", "news"],
   "icons": [
     {
       "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png",
