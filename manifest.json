@@ -1,0 +1,25 @@
+{
+  "name": "কৃষক সেবা",
+  "short_name": "Krishok Seba",
+  "description": "কৃষকদের জন্য আধুনিক কৃষি তথ্য ও সেবা প্ল্যাটফর্ম",
+  "start_url": "https://www.krishokseba.com/",
+  "scope": "https://www.krishokseba.com/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2e7d32",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEizZzVbPglUd5371WvPkB42nvLTtfY2x2eUMHIpqxAIbwLx3be3IbxbXR7CDz5lPcp5iLbV_eJF5uTDFJYf6-YACGc1O18GKJn7gPzLygbXz2hPqB_JLknr91QyHAutgx93V0kJ35OAb2XZkee6ngc1EJLoE1qgqztjTLo5T0wycJ24aorBtCCBd02c5fK5/s1600/krishok-seba-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
