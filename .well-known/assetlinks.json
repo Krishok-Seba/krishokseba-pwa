@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "krishokseba.com",
+      "package_name": "com.krishokseba.pwa",
       "sha256_cert_fingerprints": [
-        "36:08:3E:CC:29:29:73:2E:CD:AF:31:92:0D:95:39:48:F6:C7:CC:F7:3F:B4:13:EB:B4:8E:7E:F7:8D:F7:0C:C4"
+        "sha256_cert_fingerprints": ["36:08:3E:CC:29:29:73:2E:CD:AF:31:92:0D:95:39:48:F6:C7:CC:F7:3F:B4:13:EB:B4:8E:7E:F7:8D:F7:0C:C4"
       ]
     }
   }
