@@ -3,57 +3,206 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2e7d32" />
-  <title>কৃষক সেবা</title>
+  <meta name="theme-color" content="#1f6f3b" />
+  <title>কৃষক সেবা — বালাইনাশক সহায়িকা</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png"
+  />
   <style>
     :root {
-      --primary: #2e7d32;
-      --primary-dark: #1b5e20;
-      --bg: #f4f7f4;
+      --primary: #1f6f3b;
+      --primary-dark: #144d28;
+      --accent: #e8f5e9;
+      --bg: #f3f6f4;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --font-bn: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: var(--font-bn);
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 72px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
+    body {
+      padding-bottom: 78px;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    button, input, select, textarea, a { font-family: inherit; }
+
+    /* ডানে 'কৃষক সেবা' ও বামে ড্রয়ার/স্ট্যাটাসসহ হেডার */
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
       background: var(--primary);
       color: #fff;
-      padding: 14px 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .brand-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-right h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .net-pill {
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    /* লোকেশন ও লাইভ সময় বার */
+    .meta-bar {
+      background: #eaf3ec;
+      border-bottom: 1px solid #cfe2d4;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: #143d22;
+    }
+    .meta-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+    }
+
+    #offline-banner {
+      display: none;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      padding: 9px 14px;
+      font-size: 13px;
+      border-bottom: 1px solid #f59e0b;
+      text-align: center;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 14px;
+    }
+
+    /* ২০টি মেনু গ্রিড */
+    .section-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      margin: 4px 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary-dark);
     }
-    header h1 { margin: 0; font-size: 18px; }
-    #offline-banner {
-      display: none;
-      background: #fef3c7;
-      color: #92400e;
-      padding: 10px 16px;
-      font-size: 14px;
-      border-bottom: 1px solid #f59e0b;
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 18px;
     }
-    main { padding: 16px; max-width: 720px; margin: 0 auto; }
+    @media (max-width: 640px) {
+      .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .menu-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s, background 0.15s;
+    }
+    .menu-tile:hover { transform: translateY(-1px); }
+    .menu-tile.active {
+      background: var(--accent);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+    .menu-icon { font-size: 20px; line-height: 1.1; }
+    .menu-label { font-size: 12px; line-height: 1.3; }
+
+    /* কার্ড ও টুল প্যানেল */
     .card {
       background: var(--card);
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px;
       margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
-    .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--primary-dark); }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--primary-dark);
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
     .btn {
       display: inline-block;
       margin-top: 10px;
@@ -63,24 +212,106 @@
       padding: 8px 14px;
       border-radius: 8px;
       font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
     }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .tool-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tool-grid input, .tool-grid select {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      background: #fff;
+    }
+    .result-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--primary-dark);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .safety-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 12.5px;
+    }
+
+    /* ড্রয়ার মেনু */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      background: #fff;
+      z-index: 50;
+      padding: 16px;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer h3 { margin: 0 0 12px; color: var(--primary-dark); }
+    .drawer-item {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .drawer-item:hover { background: var(--accent); }
+
+    /* বটম নেভিগেশন */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
+      z-index: 25;
       background: #fff;
-      border-top: 1px solid #e5e7eb;
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 8px 0;
+      padding: 7px 0;
     }
     nav.bottom-nav button {
       background: none;
       border: none;
       color: var(--muted);
       font-size: 13px;
-      padding: 6px 12px;
+      padding: 6px 10px;
       cursor: pointer;
     }
     nav.bottom-nav button.active {
@@ -91,54 +322,113 @@
 </head>
 <body>
   <header>
-    <h1>কৃষক সেবা</h1>
-    <span id="net-status" style="font-size:12px;">অনলাইন</span>
+    <div class="brand-right">
+      <span aria-hidden="true">🌿</span>
+      <h1>কৃষক সেবা</h1>
+    </div>
+    <div class="header-left">
+      <button type="button" class="icon-btn" id="open-drawer" aria-label="মেনু খুলুন">☰</button>
+      <span id="net-status" class="net-pill">অনলাইন</span>
+    </div>
   </header>
+
+  <div class="meta-bar">
+    <div class="meta-inner">
+      <span id="location-text">📍 রাজবাড়ী সদর উপজেলা, রাজবাড়ী জেলা (২৩.৬৩০০°, ৮৯.৭২০০°)</span>
+      <span id="clock-text">🕒 রাত ০২:১১:৪৬ | রবিবার</span>
+    </div>
+  </div>
 
   <div id="offline-banner">
     আপনি এখন অফলাইনে আছেন — সংরক্ষিত তথ্য ও অ্যাপ শেল দেখা যাচ্ছে।
   </div>
 
-  <main id="app-content"></main>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="সব মেনু">
+    <h3>সব ফিচার মেনু</h3>
+    <div id="drawer-list"></div>
+  </aside>
+
+  <main>
+    <div class="search-box">
+      <input
+        type="search"
+        id="search-input"
+        placeholder="বালাইনাশক, গ্রুপ, রোগ বা ফসল খুঁজুন..."
+        aria-label="খুঁজুন"
+      />
+      <button type="button" class="btn" style="margin-top:0;" id="reset-btn">সব</button>
+    </div>
+
+    <div class="section-heading">
+      <span>ফিচার মেনু (২০টি)</span>
+      <span id="active-menu-label" style="font-size:12.5px; color:var(--muted);">জনপ্রিয় তথ্য</span>
+    </div>
+    <section class="menu-grid" id="menu-grid" aria-label="২০টি ফিচার মেনু"></section>
+
+    <section id="tool-panel"></section>
+    <section id="app-content"></section>
+  </main>
 
   <nav class="bottom-nav" aria-label="প্রধান মেনু">
-    <button type="button" data-tab="home" class="active">হোম</button>
-    <button type="button" data-tab="crops">ফসল</button>
-    <button type="button" data-tab="saved">সংরক্ষিত</button>
+    <button type="button" data-nav="popular" class="active">⭐ জনপ্রিয়</button>
+    <button type="button" data-nav="pesticide">🧪 বালাইনাশক</button>
+    <button type="button" data-nav="dose">⚖️ ডোজ ক্যালকুলেটর</button>
+    <button type="button" data-nav="saved">💾 সংরক্ষিত</button>
   </nav>
 
   <script>
+    const MENU_ITEMS = [
+      { key: 'popular', icon: '⭐', label: 'জনপ্রিয় তথ্য' },
+      { key: 'weather', icon: '🌦️', label: 'কৃষি আবহাওয়া' },
+      { key: 'farming', icon: '🌾', label: 'ফসল চাষাবাদ' },
+      { key: 'rice-varieties', icon: '🌱', label: 'ধানের জাত পরিচিতি' },
+      { key: 'pest-id', icon: '🔎', label: 'বালাই শনাক্তকরণ' },
+      { key: 'prescription', icon: '🧾', label: 'প্রেসক্রিপশন' },
+      { key: 'pest-info', icon: '🐛', label: 'বালাই পরিচিতি' },
+      { key: 'pesticide', icon: '🧪', label: 'বালাইনাশক পরিচিতি' },
+      { key: 'group-info', icon: '🧬', label: 'গ্রুপ পরিচিতি' },
+      { key: 'company-info', icon: '🏭', label: 'কোম্পানী পরিচিতি' },
+      { key: 'dose', icon: '⚖️', label: 'ডোজ ক্যালকুলেটর' },
+      { key: 'unit-converter', icon: '📏', label: 'একক কনভার্টার' },
+      { key: 'calculator', icon: '🧮', label: 'সাধারণ ক্যালকুলেটর' },
+      { key: 'fertilizer-info', icon: '🌿', label: 'সার ও অনুখাদ্য পরিচিতি' },
+      { key: 'fertilizer-rec', icon: '🧑‍🌾', label: 'সার সুপারিশ' },
+      { key: 'seed-rate', icon: '🫘', label: 'বীজহার নির্ণয়' },
+      { key: 'diploma', icon: '🎓', label: 'কৃষি ডিপ্লোমা প্রোগ্রাম' },
+      { key: 'portal', icon: '🏛️', label: 'কৃষিবিদ পোর্টাল' },
+      { key: 'kids', icon: '🧒', label: 'ফার্মার্স কিড’স প্রোগ্রাম' },
+      { key: 'others', icon: '▦', label: 'অন্যান্য' }
+    ];
+
     const FALLBACK_DATA = {
-      home: [
+      popular: [
         {
-          title: 'আজকের কৃষি পরামর্শ',
-          desc: 'আবহাওয়া ও মাটির আর্দ্রতা বুঝে সেচ দিন।',
+          title: 'বালাইনাশক ব্যবহারের সাধারণ নির্দেশিকা',
+          desc: 'সঠিক গ্রুপ, অনুমোদিত মাত্রা ও PHI মেনে স্প্রে করুন। সকাল বা বিকেলের শান্ত আবহাওয়ায় প্রয়োগ উত্তম।',
           link: 'https://www.krishokseba.com/',
-          cta: 'মূল সাইট খুলুন'
-        }
-      ],
-      crops: [
-        {
-          title: 'ফসল ও বালাই ব্যবস্থাপনা',
-          desc: 'ধান, গম, ভুট্টা ও সবজির সাধারণ রোগবালাইয়ের সংক্ষিপ্ত নির্দেশিকা।',
-          link: 'https://www.krishokseba.com/',
-          cta: 'তথ্য দেখুন'
+          cta: 'বিস্তারিত পড়ুন'
         }
       ],
       saved: [
         {
+          title: 'ব্লগার ফিড ও লেআউট সিঙ্ক',
+          desc: 'ব্লগারে নির্ধারিত লেবেল দিয়ে পোস্ট করলে ওয়ার্কফ্লো থেকে posts.json-এর সংশ্লিষ্ট মেনুতে যুক্ত হবে।',
+          link: 'https://www.krishokseba.com/',
+          cta: 'মূল সাইট খুলুন'
+        },
+        {
           title: 'অফলাইন ক্যাশ অবস্থা',
-          desc: 'Service Worker সক্রিয় থাকলে এই অ্যাপ শেল ইন্টারনেট ছাড়াও খুলবে।',
+          desc: 'Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।',
           link: './manifest.json',
           cta: 'Manifest দেখুন'
         }
       ]
     };
 
-    let TAB_DATA = FALLBACK_DATA;
-
-    const appContent = document.getElementById('app-content');
-    const buttons = document.querySelectorAll('nav.bottom-nav button');
+    let FEED_DATA = { sections: {}, home: [], crops: [], saved: FALLBACK_DATA.saved };
+    let currentKey = 'popular';
+    let searchQuery = '';
 
     function escapeHtml(text = '') {
       return String(text)
@@ -164,13 +454,229 @@
       return 'https://www.krishokseba.com/';
     }
 
-    function renderTab(tab) {
-      const items = TAB_DATA[tab] || TAB_DATA.home || FALLBACK_DATA.home;
-      appContent.innerHTML = items.map(item => `
+    /* বাংলা সময় ও বার আপডেট */
+    function formatBanglaPeriod(hour24) {
+      if (hour24 >= 4 && hour24 < 6) return 'ভোর';
+      if (hour24 >= 6 && hour24 < 12) return 'সকাল';
+      if (hour24 >= 12 && hour24 < 16) return 'দুপুর';
+      if (hour24 >= 16 && hour24 < 18) return 'বিকাল';
+      if (hour24 >= 18 && hour24 < 20) return 'সন্ধ্যা';
+      return 'রাত';
+    }
+
+    function toBanglaDigits(str) {
+      const map = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(str).replace(/\d/g, d => map[Number(d)]);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h24 = now.getHours();
+      const h12 = String(h24 % 12 || 12).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const sec = String(now.getSeconds()).padStart(2, '0');
+      const period = formatBanglaPeriod(h24);
+      const weekday = new Intl.DateTimeFormat('bn-BD', { weekday: 'long' }).format(now);
+      document.getElementById('clock-text').textContent =
+        `🕒 ${period} ${toBanglaDigits(`${h12}:${min}:${sec}`)} | ${weekday}`;
+    }
+
+    /* ২০টি মেনু গ্রিড ও ড্রয়ার */
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const drawerList = document.getElementById('drawer-list');
+
+      grid.innerHTML = MENU_ITEMS.map(item => `
+        <button type="button" class="menu-tile ${item.key === currentKey ? 'active' : ''}" data-key="${item.key}">
+          <span class="menu-icon">${item.icon}</span>
+          <span class="menu-label">${escapeHtml(item.label)}</span>
+        </button>
+      `).join('');
+
+      drawerList.innerHTML = MENU_ITEMS.map(item => `
+        <button type="button" class="drawer-item" data-key="${item.key}">
+          <span>${item.icon}</span>
+          <span>${escapeHtml(item.label)}</span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('[data-key]').forEach(el => {
+        el.addEventListener('click', () => {
+          currentKey = el.dataset.key;
+          closeDrawer();
+          syncNavActive();
+          renderMenu();
+          renderToolPanel();
+          renderPosts();
+        });
+      });
+    }
+
+    function syncNavActive() {
+      document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === currentKey);
+      });
+      const meta = MENU_ITEMS.find(m => m.key === currentKey);
+      document.getElementById('active-menu-label').textContent = meta ? meta.label : 'জনপ্রিয় তথ্য';
+    }
+
+    /* বিল্ট-ইন ক্যালকুলেটর / কনভার্টার প্যানেল */
+    function renderToolPanel() {
+      const panel = document.getElementById('tool-panel');
+      if (currentKey === 'dose') {
+        panel.innerHTML = `
+          <article class="card">
+            <h2>⚖️ বালাইনাশক ডোজ ক্যালকুলেটর</h2>
+            <div class="tool-grid">
+              <label>জমির পরিমাণ (শতক)
+                <input type="number" id="dose-land" value="100" min="1" step="any" />
+              </label>
+              <label>সুপারিশকৃত মাত্রা (প্রতি শতকে)
+                <input type="number" id="dose-rate" value="10" min="0" step="any" />
+              </label>
+              <label>একক
+                <select id="dose-unit">
+                  <option value="মিলি (ml)">মিলি (ml)</option>
+                  <option value="গ্রাম (g)">গ্রাম (g)</option>
+                </select>
+              </label>
+              <label>পানির পরিমাণ (লিটার/শতক)
+                <input type="number" id="dose-water" value="5" min="0.5" step="any" />
+              </label>
+            </div>
+            <button type="button" class="btn" id="calc-dose-btn">হিসাব করুন</button>
+            <div class="result-box" id="dose-result">মোট প্রয়োজন: ১০০০ মিলি (ml) | আনুমানিক পানি: ৫০০ লিটার</div>
+            <div class="safety-note">⚠️ ব্যবহারের আগে অনুমোদিত লেবেল, গ্রুপ ও PHI (ফসল তোলার বিরতি) যাচাই করুন।</div>
+          </article>
+        `;
+        document.getElementById('calc-dose-btn').addEventListener('click', () => {
+          const land = Number(document.getElementById('dose-land').value) || 0;
+          const rate = Number(document.getElementById('dose-rate').value) || 0;
+          const waterPer = Number(document.getElementById('dose-water').value) || 0;
+          const unit = document.getElementById('dose-unit').value;
+          const total = (land * rate).toFixed(2);
+          const water = (land * waterPer).toFixed(1);
+          document.getElementById('dose-result').textContent =
+            `মোট প্রয়োজন: ${toBanglaDigits(total)} ${unit} | আনুমানিক পানি: ${toBanglaDigits(water)} লিটার`;
+        });
+        return;
+      }
+
+      if (currentKey === 'unit-converter') {
+        panel.innerHTML = `
+          <article class="card">
+            <h2>📏 একক কনভার্টার (জমি)</h2>
+            <div class="tool-grid">
+              <label>শতক
+                <input type="number" id="conv-shotok" value="100" step="any" />
+              </label>
+            </div>
+            <div class="result-box" id="conv-result">১ একর | ৩.০৩ বিঘা (প্রায়) | ০.৪০৫ হেক্টর</div>
+          </article>
+        `;
+        document.getElementById('conv-shotok').addEventListener('input', e => {
+          const s = Number(e.target.value) || 0;
+          document.getElementById('conv-result').textContent =
+            `${toBanglaDigits((s / 100).toFixed(2))} একর | ${toBanglaDigits((s / 33).toFixed(2))} বিঘা (প্রায়) | ${toBanglaDigits((s * 0.004047).toFixed(3))} হেক্টর`;
+        });
+        return;
+      }
+
+      if (currentKey === 'seed-rate') {
+        panel.innerHTML = `
+          <article class="card">
+            <h2>🫘 বীজহার নির্ণয়</h2>
+            <div class="tool-grid">
+              <label>জমি (শতক)
+                <input type="number" id="seed-land" value="100" step="any" />
+              </label>
+              <label>বীজহার (কেজি/একর)
+                <input type="number" id="seed-rate-val" value="12" step="any" />
+              </label>
+            </div>
+            <div class="result-box" id="seed-result">মোট বীজ: ১২.০০ কেজি</div>
+          </article>
+        `;
+        const calcSeed = () => {
+          const l = Number(document.getElementById('seed-land').value) || 0;
+          const r = Number(document.getElementById('seed-rate-val').value) || 0;
+          const kg = ((l / 100) * r).toFixed(2);
+          document.getElementById('seed-result').textContent = `মোট বীজ: ${toBanglaDigits(kg)} কেজি`;
+        };
+        document.getElementById('seed-land').addEventListener('input', calcSeed);
+        document.getElementById('seed-rate-val').addEventListener('input', calcSeed);
+        return;
+      }
+
+      if (currentKey === 'calculator') {
+        panel.innerHTML = `
+          <article class="card">
+            <h2>🧮 সাধারণ ক্যালকুলেটর</h2>
+            <div class="tool-grid">
+              <label>গাণিতিক রাশি (+, -, *, /, %)
+                <input type="text" id="calc-expr" value="(100 * 15) / 100" />
+              </label>
+            </div>
+            <button type="button" class="btn" id="calc-run">ফলাফল দেখুন</button>
+            <div class="result-box" id="calc-out">১৫</div>
+          </article>
+        `;
+        document.getElementById('calc-run').addEventListener('click', () => {
+          const expr = document.getElementById('calc-expr').value.trim();
+          if (!/^[0-9+\-*/().%\s]+$/.test(expr)) {
+            document.getElementById('calc-out').textContent = 'শুধু সংখ্যা ও গাণিতিক চিহ্ন দিন';
+            return;
+          }
+          try {
+            const val = Function(`"use strict"; return (${expr});`)();
+            document.getElementById('calc-out').textContent = toBanglaDigits(val);
+          } catch (_) {
+            document.getElementById('calc-out').textContent = 'সঠিক রাশি লিখুন';
+          }
+        });
+        return;
+      }
+
+      panel.innerHTML = '';
+    }
+
+    function getItemsForKey(key) {
+      const sections = FEED_DATA.sections || {};
+      if (Array.isArray(sections[key]) && sections[key].length) return sections[key];
+      if (key === 'popular' && Array.isArray(FEED_DATA.home) && FEED_DATA.home.length) return FEED_DATA.home;
+      if (key === 'pesticide' && Array.isArray(FEED_DATA.crops) && FEED_DATA.crops.length) return FEED_DATA.crops;
+      if (key === 'saved' && Array.isArray(FEED_DATA.saved) && FEED_DATA.saved.length) return FEED_DATA.saved;
+      return FALLBACK_DATA[key] || FALLBACK_DATA.popular;
+    }
+
+    function renderPosts() {
+      const container = document.getElementById('app-content');
+      const q = searchQuery.trim().toLowerCase();
+      let items = getItemsForKey(currentKey);
+
+      if (q) {
+        const pool = Object.values(FEED_DATA.sections || {}).flat();
+        const combined = pool.length ? pool : [...(FEED_DATA.home || []), ...(FEED_DATA.crops || [])];
+        items = combined.filter(it =>
+          `${it.title || ''} ${it.desc || ''}`.toLowerCase().includes(q)
+        );
+      }
+
+      if (!items.length) {
+        container.innerHTML = `
+          <article class="card">
+            <h2>কোনো তথ্য পাওয়া যায়নি</h2>
+            <p>ব্লগারে এই লেবেলে নতুন পোস্ট যোগ করলে বা সার্চ শব্দ বদলালে এখানে দেখা যাবে।</p>
+          </article>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
         <article class="card">
-          <h2>${escapeHtml(item.title)}</h2>
-          <p>${escapeHtml(cleanDesc(item.desc))}</p>
-          <a class="btn" href="${escapeHtml(safeUrl(item.link))}" rel="noopener noreferrer">${escapeHtml(item.cta)}</a>
+          <h2>${escapeHtml(item.title || 'কৃষি তথ্য')}</h2>
+          <p>${escapeHtml(cleanDesc(item.desc || ''))}</p>
+          <a class="btn" href="${escapeHtml(safeUrl(item.link))}" rel="noopener noreferrer">${escapeHtml(item.cta || 'বিস্তারিত পড়ুন')}</a>
         </article>
       `).join('');
     }
@@ -180,28 +686,52 @@
         const res = await fetch('./posts.json', { cache: 'no-cache' });
         if (!res.ok) throw new Error('network');
         const data = await res.json();
-        TAB_DATA = data;
-        localStorage.setItem('krishok_posts_cache', JSON.stringify(data));
+        FEED_DATA = { ...FEED_DATA, ...data };
+        localStorage.setItem('krishok_posts_cache', JSON.stringify(FEED_DATA));
       } catch (_) {
         const saved = localStorage.getItem('krishok_posts_cache');
         if (saved) {
-          try {
-            TAB_DATA = JSON.parse(saved);
-          } catch (_) {
-            TAB_DATA = FALLBACK_DATA;
-          }
+          try { FEED_DATA = JSON.parse(saved); } catch (_) {}
         }
       }
-      const activeBtn = document.querySelector('nav.bottom-nav button.active');
-      renderTab(activeBtn ? activeBtn.dataset.tab : 'home');
+      renderPosts();
     }
 
-    buttons.forEach(btn => {
+    function openDrawer() {
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('drawer-backdrop').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('drawer').classList.remove('open');
+      document.getElementById('drawer-backdrop').classList.remove('open');
+    }
+
+    document.getElementById('open-drawer').addEventListener('click', openDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
       btn.addEventListener('click', () => {
-        buttons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderTab(btn.dataset.tab);
+        currentKey = btn.dataset.nav;
+        syncNavActive();
+        renderMenu();
+        renderToolPanel();
+        renderPosts();
       });
+    });
+
+    document.getElementById('search-input').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderPosts();
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      currentKey = 'popular';
+      syncNavActive();
+      renderMenu();
+      renderToolPanel();
+      renderPosts();
     });
 
     function updateNetworkUI() {
@@ -212,14 +742,18 @@
 
     window.addEventListener('online', updateNetworkUI);
     window.addEventListener('offline', updateNetworkUI);
+
     updateNetworkUI();
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderMenu();
+    syncNavActive();
+    renderToolPanel();
     loadPosts();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js').catch(err => {
-          console.warn('Service worker registration failed:', err);
-        });
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
       });
     }
   </script>
