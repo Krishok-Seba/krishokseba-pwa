@@ -1,0 +1,109 @@
+name: Sync Blogger Feed to posts.json
+
+on:
+  schedule:
+    - cron: "0 */6 * * *" # প্রতি ৬ ঘণ্টায় একবার (UTC)
+  workflow_dispatch: # Actions ট্যাব থেকে ম্যানুয়ালি চালানোর জন্য
+
+permissions:
+  contents: write
+
+jobs:
+  sync-posts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Blogger feed and build posts.json
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+
+          const FEED_URL = 'https://www.krishokseba.com/feeds/posts/default?alt=json&max-results=30';
+          const SITE_URL = 'https://www.krishokseba.com/';
+
+          function stripHtml(html = '') {
+            return html
+              .replace(/<[^>]*>/g, ' ')
+              .replace(/&nbsp;/g, ' ')
+              .replace(/&amp;/g, '&')
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+
+          async function run() {
+            const res = await fetch(FEED_URL);
+            if (!res.ok) {
+              throw new Error(`Blogger feed HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            const entries = (data.feed && data.feed.entry) || [];
+
+            const mapped = entries.map((entry) => {
+              const title = (entry.title && entry.title.$t) || 'কৃষি পরামর্শ';
+              const rawContent =
+                (entry.content && entry.content.$t) ||
+                (entry.summary && entry.summary.$t) ||
+                '';
+              const cleanText = stripHtml(rawContent);
+              const desc =
+                cleanText.length > 180
+                  ? `${cleanText.slice(0, 177).trim()}...`
+                  : cleanText || 'বিস্তারিত তথ্য মূল সাইটে দেখুন।';
+
+              const altLink = (entry.link || []).find((l) => l.rel === 'alternate');
+              const link = (altLink && altLink.href) || SITE_URL;
+              const labels = (entry.category || []).map((c) => c.term || '');
+
+              return { title, desc, link, cta: 'বিস্তারিত পড়ুন', labels };
+            });
+
+            const cropsItems = mapped.filter((item) =>
+              item.labels.some((lbl) =>
+                /ফসল|বালাই|রোগ|মাটি|সার|সেচ|ধান|গম|ভুট্টা|সবজি/i.test(lbl)
+              )
+            );
+
+            const output = {
+              home: mapped.slice(0, 8).map(({ labels, ...rest }) => rest),
+              crops: (cropsItems.length ? cropsItems : mapped).slice(0, 8).map(({ labels, ...rest }) => rest),
+              saved: [
+                {
+                  title: 'ব্লগার সিঙ্ক সক্রিয়',
+                  desc: 'সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।',
+                  link: SITE_URL,
+                  cta: 'মূল সাইট খুলুন'
+                },
+                {
+                  title: 'অফলাইন ক্যাশ অবস্থা',
+                  desc: 'Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।',
+                  link: './manifest.json',
+                  cta: 'Manifest দেখুন'
+                }
+              ]
+            };
+
+            fs.writeFileSync('posts.json', JSON.stringify(output, null, 2) + '\n', 'utf8');
+          }
+
+          run().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Commit and push if posts.json changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts.json
+          if git diff --staged --quiet; then
+            echo "No changes in posts.json"
+          else
+            git commit -m "chore: sync posts.json from Blogger feed"
+            git push
+          fi
