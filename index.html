@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#2e7d32" />
   <title>কৃষক সেবা</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png" />
   <style>
     :root {
       --primary: #2e7d32;
@@ -139,13 +140,37 @@
     const appContent = document.getElementById('app-content');
     const buttons = document.querySelectorAll('nav.bottom-nav button');
 
+    function escapeHtml(text = '') {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function cleanDesc(text = '') {
+      return String(text)
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/\.[a-zA-Z0-9_-]+\s*\{[\s\S]*?\}/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function safeUrl(url = '') {
+      const trimmed = String(url).trim();
+      if (/^(https?:\/\/|\.\/|\/)/i.test(trimmed)) return trimmed;
+      return 'https://www.krishokseba.com/';
+    }
+
     function renderTab(tab) {
       const items = TAB_DATA[tab] || TAB_DATA.home || FALLBACK_DATA.home;
       appContent.innerHTML = items.map(item => `
         <article class="card">
-          <h2>${item.title}</h2>
-          <p>${item.desc}</p>
-          <a class="btn" href="${item.link}" rel="noopener">${item.cta}</a>
+          <h2>${escapeHtml(item.title)}</h2>
+          <p>${escapeHtml(cleanDesc(item.desc))}</p>
+          <a class="btn" href="${escapeHtml(safeUrl(item.link))}" rel="noopener noreferrer">${escapeHtml(item.cta)}</a>
         </article>
       `).join('');
     }
@@ -192,7 +217,9 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+        navigator.serviceWorker.register('./service-worker.js').catch(err => {
+          console.warn('Service worker registration failed:', err);
+        });
       });
     }
   </script>
