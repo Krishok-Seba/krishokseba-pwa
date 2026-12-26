@@ -1,13 +1,177 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Krishok Seba PWA</title>
+  <meta name="theme-color" content="#2e7d32" />
+  <title>কৃষক সেবা</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-dark: #1b5e20;
+      --bg: #f4f7f4;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    #offline-banner {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 10px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid #f59e0b;
+    }
+    main { padding: 16px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--primary-dark); }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+    }
+    nav.bottom-nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    nav.bottom-nav button.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+  </style>
 </head>
 <body>
-  <h2>কৃষক সেবা PWA</h2>
-  <p>Manifest ফাইল: <a href="./manifest.json">manifest.json</a></p>
-  <p>মূল সাইট: <a href="https://www.krishokseba.com/">www.krishokseba.com</a></p>
+  <header>
+    <h1>কৃষক সেবা</h1>
+    <span id="net-status" style="font-size:12px;">অনলাইন</span>
+  </header>
+
+  <div id="offline-banner">
+    আপনি এখন অফলাইনে আছেন — সংরক্ষিত তথ্য ও অ্যাপ শেল দেখা যাচ্ছে।
+  </div>
+
+  <main id="app-content"></main>
+
+  <nav class="bottom-nav" aria-label="প্রধান মেনু">
+    <button type="button" data-tab="home" class="active">হোম</button>
+    <button type="button" data-tab="crops">ফসল</button>
+    <button type="button" data-tab="saved">সংরক্ষিত</button>
+  </nav>
+
+  <script>
+    const TAB_DATA = {
+      home: [
+        {
+          title: 'আজকের কৃষি পরামর্শ',
+          desc: 'আবহাওয়া ও মাটির আর্দ্রতা বুঝে সেচ দিন। পরের ধাপে আমরা লোকাল JSON থেকে লাইভ পোস্ট লোড করব।',
+          link: 'https://www.krishokseba.com/',
+          cta: 'মূল সাইট খুলুন'
+        }
+      ],
+      crops: [
+        {
+          title: 'ফসল ও বালাই ব্যবস্থাপনা',
+          desc: 'ধান, গম, ভুট্টা ও সবজির সাধারণ রোগবালাইয়ের সংক্ষিপ্ত নির্দেশিকা এখানে থাকবে।',
+          link: 'https://www.krishokseba.com/',
+          cta: 'তথ্য দেখুন'
+        }
+      ],
+      saved: [
+        {
+          title: 'অফলাইন ক্যাশ অবস্থা',
+          desc: 'Service Worker সক্রিয় থাকলে এই অ্যাপ শেল ইন্টারনেট ছাড়াও খুলবে।',
+          link: './manifest.json',
+          cta: 'Manifest দেখুন'
+        }
+      ]
+    };
+
+    const appContent = document.getElementById('app-content');
+    const buttons = document.querySelectorAll('nav.bottom-nav button');
+
+    function renderTab(tab) {
+      const items = TAB_DATA[tab] || TAB_DATA.home;
+      appContent.innerHTML = items.map(item => `
+        <article class="card">
+          <h2>${item.title}</h2>
+          <p>${item.desc}</p>
+          <a class="btn" href="${item.link}" rel="noopener">${item.cta}</a>
+        </article>
+      `).join('');
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTab(btn.dataset.tab);
+      });
+    });
+
+    function updateNetworkUI() {
+      const online = navigator.onLine;
+      document.getElementById('offline-banner').style.display = online ? 'none' : 'block';
+      document.getElementById('net-status').textContent = online ? 'অনলাইন' : 'অফলাইন';
+    }
+
+    window.addEventListener('online', updateNetworkUI);
+    window.addEventListener('offline', updateNetworkUI);
+    updateNetworkUI();
+    renderTab('home');
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
