@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krishok-seba-v4';
+const CACHE_NAME = 'krishok-seba-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
