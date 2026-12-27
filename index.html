@@ -428,6 +428,8 @@
   </nav>
 
   <script>
+    const BLOGGER_ORIGIN = 'https://www.krishokseba.com';
+
     const MENU_ITEMS = [
       { no: 0, key: 'popular', icon: '⭐', label: 'জনপ্রিয় তথ্য' },
       { no: 1, key: 'weather', icon: '🌦️', label: 'কৃষি আবহাওয়া' },
@@ -455,12 +457,36 @@
       { no: 23, key: 'others', icon: '▦', label: 'অন্যান্য' }
     ];
 
+    const LABEL_TO_KEY = {
+      'popular': 'popular', 'জনপ্রিয়': 'popular', 'জনপ্রিয় তথ্য': 'popular',
+      'weather': 'weather', 'আবহাওয়া': 'weather', 'কৃষি আবহাওয়া': 'weather',
+      'farming': 'farming', 'চাষাবাদ': 'farming', 'চাষাবাদ ব্যবস্থাপনা': 'farming',
+      'rice-varieties': 'rice-varieties', 'ধানের জাত': 'rice-varieties',
+      'pest-id': 'pest-id', 'বালাই শনাক্তকরণ': 'pest-id',
+      'prescription': 'prescription', 'প্রেসক্রিপশন': 'prescription',
+      'pest-info': 'pest-info', 'বালাই পরিচিতি': 'pest-info',
+      'pesticide': 'pesticide', 'বালাইনাশক': 'pesticide', 'বালাইনাশক পরিচিতি': 'pesticide',
+      'group-info': 'group-info', 'গ্রুপ পরিচিতি': 'group-info',
+      'company-info': 'company-info', 'কোম্পানী পরিচিতি': 'company-info',
+      'fertilizer-info': 'fertilizer-info', 'সার ও অনুখাদ্য': 'fertilizer-info',
+      'fertilizer-rec': 'fertilizer-rec', 'সার সুপারিশ': 'fertilizer-rec',
+      'seed-rate': 'seed-rate', 'বীজহার': 'seed-rate',
+      'diploma': 'diploma', 'কৃষি ডিপ্লোমা': 'diploma',
+      'portal': 'portal', 'কৃষিবিদ পোর্টাল': 'portal',
+      'kids': 'kids', 'কিডস': 'kids',
+      'agri-market': 'agri-market', 'কৃষি বাজার': 'agri-market',
+      'farmer-register': 'farmer-register', 'কৃষক রেজিষ্টার': 'farmer-register',
+      'production-cost': 'production-cost', 'উৎপাদন খরচ': 'production-cost',
+      'business-mgmt': 'business-mgmt', 'ব্যবসায় ব্যবস্থাপনা': 'business-mgmt',
+      'others': 'others', 'অন্যান্য': 'others'
+    };
+
     const FALLBACK_DATA = {
       popular: [
         {
           title: 'বালাইনাশক ব্যবহারের সাধারণ নির্দেশিকা',
           desc: 'সঠিক গ্রুপ, অনুমোদিত মাত্রা ও PHI মেনে স্প্রে করুন। সকাল বা বিকেলের শান্ত আবহাওয়ায় প্রয়োগ উত্তম।',
-          link: 'https://www.krishokseba.com/',
+          link: `${BLOGGER_ORIGIN}/`,
           cta: 'বিস্তারিত পড়ুন'
         }
       ],
@@ -468,7 +494,7 @@
         {
           title: 'কৃষকদের জন্য বালাইনাশক পরামর্শ ও প্রেসক্রিপশন',
           desc: 'ফসলের রোগ ও পোকা অনুযায়ী পরামর্শ দেখতে মূল প্রেসক্রিপশন পেজ খুলুন।',
-          link: 'https://www.krishokseba.com/p/pesticide-suggestion-for-farmers.html',
+          link: `${BLOGGER_ORIGIN}/p/pesticide-suggestion-for-farmers.html`,
           cta: 'মূল পরামর্শ পেজ খুলুন'
         }
       ],
@@ -476,7 +502,7 @@
         {
           title: 'ব্লগার ফিড ও লেআউট সিঙ্ক',
           desc: 'ব্লগারে নির্ধারিত লেবেল দিয়ে পোস্ট করলে ওয়ার্কফ্লো থেকে posts.json-এর সংশ্লিষ্ট মেনুতে যুক্ত হবে।',
-          link: 'https://www.krishokseba.com/',
+          link: `${BLOGGER_ORIGIN}/`,
           cta: 'মূল সাইট খুলুন'
         }
       ]
@@ -511,7 +537,7 @@
     function safeUrl(url = '') {
       const trimmed = String(url).trim();
       if (/^(https?:\/\/|\.\/|\/)/i.test(trimmed)) return trimmed;
-      return 'https://www.krishokseba.com/';
+      return `${BLOGGER_ORIGIN}/`;
     }
 
     function normalizeItem(item = {}) {
@@ -620,7 +646,6 @@
       if (!cleaned || !/^[0-9+\-*/().%]+$/.test(cleaned)) {
         return { error: 'শুধু সংখ্যা ও গাণিতিক চিহ্ন (+, -, *, /, %, ()) দিন' };
       }
-      // শতাংশ রূপান্তর: সংখ্যা% -> (সংখ্যা/100)
       const withPercent = cleaned.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
       const tokens = withPercent.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
       if (!tokens || tokens.join('') !== withPercent) {
@@ -850,7 +875,7 @@
             <h2>এই মেনুর তথ্য শীঘ্রই যুক্ত হবে</h2>
             <p>ব্লগারে সংশ্লিষ্ট লেবেল দিয়ে পোস্ট করলে বা মূল পরামর্শ পেজ থেকে বিস্তারিত দেখতে পারবেন।</p>
             <div class="card-actions">
-              <a class="btn" href="https://www.krishokseba.com/p/pesticide-suggestion-for-farmers.html" target="_blank" rel="noopener noreferrer">মূল পরামর্শ পেজ খুলুন</a>
+              <a class="btn" href="${BLOGGER_ORIGIN}/p/pesticide-suggestion-for-farmers.html" target="_blank" rel="noopener noreferrer">মূল পরামর্শ পেজ খুলুন</a>
             </div>
           </article>
         `;
@@ -877,38 +902,115 @@
 
     function mergeFeedData(base, incoming) {
       const safeIncoming = incoming && typeof incoming === 'object' ? incoming : {};
+      const mergedSections = { ...(base.sections || {}) };
+      if (safeIncoming.sections && typeof safeIncoming.sections === 'object') {
+        for (const [key, list] of Object.entries(safeIncoming.sections)) {
+          if (Array.isArray(list) && list.length) {
+            mergedSections[key] = list;
+          } else if (!Array.isArray(mergedSections[key])) {
+            mergedSections[key] = [];
+          }
+        }
+      }
       return {
         ...base,
         ...safeIncoming,
-        sections: {
-          ...(base.sections || {}),
-          ...(safeIncoming.sections && typeof safeIncoming.sections === 'object' ? safeIncoming.sections : {})
-        },
-        home: Array.isArray(safeIncoming.home) ? safeIncoming.home : (base.home || []),
-        crops: Array.isArray(safeIncoming.crops) ? safeIncoming.crops : (base.crops || []),
+        sections: mergedSections,
+        home: Array.isArray(safeIncoming.home) && safeIncoming.home.length ? safeIncoming.home : (base.home || []),
+        crops: Array.isArray(safeIncoming.crops) && safeIncoming.crops.length ? safeIncoming.crops : (base.crops || []),
         saved: Array.isArray(safeIncoming.saved) && safeIncoming.saved.length
           ? safeIncoming.saved
           : (base.saved || FALLBACK_DATA.saved)
       };
     }
 
+    function fetchBloggerFallback() {
+      return new Promise((resolve) => {
+        const cbName = `ksBloggerCb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const script = document.createElement('script');
+        let done = false;
+
+        function cleanup() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          script.remove();
+        }
+
+        const timer = setTimeout(() => { cleanup(); resolve(null); }, 6500);
+
+        window[cbName] = (json) => {
+          cleanup();
+          const entries = (json && json.feed && Array.isArray(json.feed.entry)) ? json.feed.entry : [];
+          if (!entries.length) { resolve(null); return; }
+
+          const sections = {};
+          const home = [];
+
+          for (const e of entries) {
+            const altLink = (e.link || []).find(l => l.rel === 'alternate');
+            const item = normalizeItem({
+              title: (e.title && e.title.$t) || 'কৃষি তথ্য',
+              desc: (e.summary && e.summary.$t) || (e.content && e.content.$t) || '',
+              link: (altLink && altLink.href) || `${BLOGGER_ORIGIN}/`,
+              cta: 'বিস্তারিত পড়ুন'
+            });
+            home.push(item);
+
+            const categories = Array.isArray(e.category) ? e.category : [];
+            let matched = false;
+            for (const c of categories) {
+              const rawLabel = String(c.term || '').trim().toLowerCase();
+              const key = LABEL_TO_KEY[rawLabel] || LABEL_TO_KEY[c.term];
+              if (key) {
+                matched = true;
+                sections[key] = sections[key] || [];
+                sections[key].push(item);
+              }
+            }
+            if (!matched) {
+              sections.popular = sections.popular || [];
+              sections.popular.push(item);
+            }
+          }
+
+          resolve({ home, sections });
+        };
+
+        script.src = `${BLOGGER_ORIGIN}/feeds/posts/default?alt=json-in-script&max-results=50&callback=${cbName}`;
+        script.onerror = () => { cleanup(); resolve(null); };
+        document.body.appendChild(script);
+      });
+    }
+
     async function loadPosts() {
+      let loadedLocal = false;
       try {
         const res = await fetch('./posts.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error('network');
-        const data = await res.json();
-        FEED_DATA = mergeFeedData(FEED_DATA, data);
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(FEED_DATA));
-        } catch (_) {}
-      } catch (_) {
+        if (res.ok) {
+          const data = await res.json();
+          FEED_DATA = mergeFeedData(FEED_DATA, data);
+          loadedLocal = true;
+        }
+      } catch (_) {}
+
+      if (!loadedLocal) {
         try {
           const saved = localStorage.getItem(CACHE_KEY);
-          if (saved) {
-            FEED_DATA = mergeFeedData(FEED_DATA, JSON.parse(saved));
-          }
+          if (saved) FEED_DATA = mergeFeedData(FEED_DATA, JSON.parse(saved));
         } catch (_) {}
       }
+
+      if (navigator.onLine) {
+        const live = await fetchBloggerFallback();
+        if (live) FEED_DATA = mergeFeedData(FEED_DATA, live);
+      }
+
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(FEED_DATA));
+      } catch (_) {}
+
       renderPosts();
     }
 
