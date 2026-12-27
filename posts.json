@@ -1,186 +1,720 @@
-name: Sync Blogger Posts
-
-on:
-  schedule:
-    - cron: '0 */3 * * *'
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  sync:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Fetch and build posts.json + sync layout.json
-        run: |
-          node -e '
-            const fs = require("fs");
-
-            const BLOG_ORIGIN = "https://www.krishokseba.com";
-            const FEED_URL = `${BLOG_ORIGIN}/feeds/posts/default?alt=json&max-results=100`;
-            const DEFAULT_THUMB =
-              "https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150";
-            const SKIP_AUTO_LINK = new Set(["dose", "unit-converter", "calculator", "seed-rate"]);
-
-            const LABEL_TO_KEY = {
-              "popular": "popular", "জনপ্রিয়": "popular", "জনপ্রিয় তথ্য": "popular",
-              "weather": "weather", "আবহাওয়া": "weather", "কৃষি আবহাওয়া": "weather",
-              "farming": "farming", "চাষাবাদ": "farming", "চাষাবাদ ব্যবস্থাপনা": "farming",
-              "rice-varieties": "rice-varieties", "ধানের জাত": "rice-varieties",
-              "pest-id": "pest-id", "বালাই শনাক্তকরণ": "pest-id",
-              "prescription": "prescription", "প্রেসক্রিপশন": "prescription",
-              "pest-info": "pest-info", "বালাই পরিচিতি": "pest-info",
-              "pesticide": "pesticide", "বালাইনাশক": "pesticide", "বালাইনাশক পরিচিতি": "pesticide",
-              "group-info": "group-info", "গ্রুপ পরিচিতি": "group-info",
-              "company-info": "company-info", "কোম্পানী পরিচিতি": "company-info",
-              "fertilizer-info": "fertilizer-info", "সার ও অনুখাদ্য": "fertilizer-info",
-              "fertilizer-rec": "fertilizer-rec", "সার সুপারিশ": "fertilizer-rec",
-              "seed-rate": "seed-rate", "বীজহার": "seed-rate",
-              "diploma": "diploma", "কৃষি ডিপ্লোমা": "diploma",
-              "portal": "portal", "কৃষিবিদ পোর্টাল": "portal",
-              "kids": "kids", "কিডস": "kids",
-              "agri-market": "agri-market", "কৃষি বাজার": "agri-market",
-              "farmer-register": "farmer-register", "কৃষক রেজিষ্টার": "farmer-register",
-              "production-cost": "production-cost", "উৎপাদন খরচ": "production-cost",
-              "business-mgmt": "business-mgmt", "ব্যবসায় ব্যবস্থাপনা": "business-mgmt",
-              "others": "others", "অন্যান্য": "others"
-            };
-
-            const SECTION_KEYS = [
-              "popular","weather","farming","rice-varieties","pest-id","prescription",
-              "pest-info","pesticide","group-info","company-info","fertilizer-info",
-              "fertilizer-rec","seed-rate","dose","unit-converter","calculator",
-              "diploma","portal","kids","agri-market","farmer-register",
-              "production-cost","business-mgmt","others"
-            ];
-
-            const cleanDesc = (s = "") =>
-              String(s)
-                .replace(/<style[\s\S]*?<\/style>/gi, " ")
-                .replace(/<script[\s\S]*?<\/script>/gi, " ")
-                .replace(/<[^>]+>/g, " ")
-                .replace(/&nbsp;/gi, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-
-            const extractImage = (e, rawHtml = "") => {
-              const mediaUrl = e && e["media$thumbnail"] && e["media$thumbnail"].url;
-              if (mediaUrl) return mediaUrl;
-              const match = String(rawHtml).match(/<img[^>]+src=["\x27]([^"\x27]+)["\x27]/i);
-              return (match && match[1]) || DEFAULT_THUMB;
-            };
-
-            const readJsonSafe = (filePath, fallback) => {
-              try {
-                if (!fs.existsSync(filePath)) return fallback;
-                return JSON.parse(fs.readFileSync(filePath, "utf8"));
-              } catch (_) {
-                return fallback;
-              }
-            };
-
-            (async () => {
-              const res = await fetch(FEED_URL);
-              if (!res.ok) throw new Error(`Feed fetch failed: ${res.status}`);
-              const json = await res.json();
-              const entries = (json.feed && json.feed.entry) || [];
-
-              const sections = Object.fromEntries(SECTION_KEYS.map(k => [k, []]));
-              const home = [];
-
-              const existingLayout = readJsonSafe("layout.json", { origin: BLOG_ORIGIN, menuLinks: {} });
-              const menuLinks = { ...(existingLayout.menuLinks || {}) };
-              const prevLinksJson = JSON.stringify(menuLinks);
-
-              const sortedEntries = [...entries].sort(
-                (a, b) =>
-                  (Date.parse((b.published && b.published.$t) || "") || 0) -
-                  (Date.parse((a.published && a.published.$t) || "") || 0)
-              );
-
-              for (const e of sortedEntries) {
-                const alt = (e.link || []).find(l => l.rel === "alternate");
-                const rawHtml = (e.content && e.content.$t) || (e.summary && e.summary.$t) || "";
-                const published = (e.published && e.published.$t) || "";
-                const item = {
-                  title: (e.title && e.title.$t) || "কৃষি তথ্য",
-                  desc: cleanDesc(rawHtml).slice(0, 220),
-                  link: (alt && alt.href) || `${BLOG_ORIGIN}/`,
-                  image: extractImage(e, rawHtml),
-                  published,
-                  cta: "বিস্তারিত পড়ুন"
-                };
-                home.push(item);
-
-                const cats = Array.isArray(e.category) ? e.category : [];
-                let matched = false;
-                for (const c of cats) {
-                  const raw = String(c.term || "").trim();
-                  const key = LABEL_TO_KEY[raw.toLowerCase()] || LABEL_TO_KEY[raw];
-                  if (key && sections[key]) {
-                    matched = true;
-                    sections[key].push(item);
-                    if (!SKIP_AUTO_LINK.has(key) && !menuLinks[key]) {
-                      menuLinks[key] = `${BLOG_ORIGIN}/search/label/${encodeURIComponent(raw)}`;
-                    }
-                  }
-                }
-                if (!matched) sections.popular.push(item);
-              }
-
-              const old = readJsonSafe("posts.json", {});
-              const prevSaved = Array.isArray(old.saved) ? old.saved : [];
-
-              const output = {
-                meta: {
-                  source: `${BLOG_ORIGIN}/`,
-                  syncedAt: new Date().toISOString()
-                },
-                home: home.slice(0, 30),
-                crops: (sections.pesticide.length ? sections.pesticide : sections.farming).slice(0, 20),
-                sections,
-                menuLinks,
-                saved: prevSaved.length ? prevSaved : [
-                  {
-                    title: "ব্লগার সিঙ্ক সক্রিয়",
-                    desc: "সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।",
-                    link: `${BLOG_ORIGIN}/`,
-                    image: DEFAULT_THUMB,
-                    published: new Date().toISOString(),
-                    cta: "মূল সাইট খুলুন"
-                  }
-                ]
-              };
-
-              fs.writeFileSync("posts.json", JSON.stringify(output, null, 2) + "\n", "utf8");
-
-              const nextLayout = {
-                updatedAt:
-                  JSON.stringify(menuLinks) !== prevLinksJson
-                    ? new Date().toISOString()
-                    : existingLayout.updatedAt || new Date().toISOString(),
-                origin: BLOG_ORIGIN,
-                menuLinks
-              };
-              fs.writeFileSync("layout.json", JSON.stringify(nextLayout, null, 2) + "\n", "utf8");
-            })();
-          '
-
-      - name: Commit if posts.json or layout.json changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add posts.json layout.json
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: sync posts.json and layout.json from Blogger"
-            git push
-          fi
+{
+  "updatedAt": "2026-12-27T21:38:36.084Z",
+  "home": [
+    {
+      "title": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ",
+      "desc": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ প্রধান অতিথির বক্তব্য রাখছেন কৃষি তথ্য সার্ভিস এর পরিচালক কৃষিবিদ মোঃ মসীহুর রহম...",
+      "link": "https://www.krishokseba.com/2026/12/training-for-officials-in-bogura-on-use.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgRHN7qNUqpvza9zJwOjA02X4QOuli03tcY9B2oxtlkA4YvdeVLGb_YJLt39FcCYLM3-gPZJTkY0VodvRCAY1FfLEN6aPWwFsRaaZEWRkb-akJjSNY-Vf8W0gN4VEUb-YGj26NL9VNrT4kDd_rYuXz5xJNoo7YwCUIsnC3YPN-ZYY8IlprEjGWG9hSYMJrq/s72-c/99066a15-27d6-48b7-8664-65034c1d530e.jpeg",
+      "published": "2026-12-07T14:04:35.086+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "ঈশ্বরদীতে শতাধিক কৃষক-কৃষাণীকে দিনব্যাপী প্রশিক্ষণ দিল বিনা",
+      "desc": "ঈশ্বরদীতে শতাধিক কৃষক-কৃষাণীকে দিনব্যাপী প্রশিক্ষণ দিল বিনা ঈশ্বরদী কৃষি প্রশিক্ষণ ইনস্টিটিউটে বিনা আয়োজিত কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ কর্মশালা। সংবাদ সংগ্রহে: মোঃ গোলাম...",
+      "link": "https://www.krishokseba.com/2026/12/bina-provided-day-long-training-to-over.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhCKUKPp6CkeJPH2S-5oCd0evy-iwdNcVzYXM2DZhhyphenhyphenu-5wTbFErC-6mNDsPv9BSZkmGRKxlZhq8jUwbK5EkEfFY9rfXgnZol-AjK5q5vfobsHUr2YHaF1rgdl38__VkIOR6WdGoy7HfvtpjNoBwLU7O1F1mDV-YtWBrY482i7C0-8-iMJhUxQDI9UuRSxP/s72-c/WhatsApp%20Image%202026-12-03%20at%204.09.02%20PM.jpeg",
+      "published": "2026-12-03T16:52:51.699+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত",
+      "desc": "নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত - কৃষক সেবা নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত আসাদুল্লাহ (ফরিদপুর): ‘কৃষক বাঁচলে বাঁচবে দেশ, সবার আগে বাংলাদেশ’—এই যু...",
+      "link": "https://www.krishokseba.com/2026/12/farmer-card-distribution-program-held.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEha-h_SBetPkzDFTzwTqWpKXwv04FVaxI_3peffIOW8YeigqDpOoqk9rj5uUJnNhS6mXOOdZNdvQQCR1G-SAObuFCtG9xRjjrfdgHRUXKXcGFqzhX0xRyuJaWYikfiebe99ct9tAN6fvXPdbUbMPvx6Yf_5nriGQX1bNYE1s52NrlTt35tlEfBqiksOHU4y/s72-c/WhatsApp%20Image%202026-12-03%20at%206.47.10%20AM.jpeg",
+      "published": "2026-12-03T16:43:05.687+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত",
+      "desc": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত - কৃষক সেবা পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলাম...",
+      "link": "https://www.krishokseba.com/2026/12/harvesting-and-field-day-for-zinc.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Y3pOrHNSiJnOH70BeNlRf15HEy1ZY_Jb3td_IY2QjLQp6H-K1gyLUeQtAclyuD9iDCpr1bMTD5OtjGrsvgLdCigV1TYEy_hS3EbZNNjt07_kB8vYuhn-HAPyU8HvqEdxtAhOtOcM7_a2wSzTbkr4GE0OVFtxkZKiLCz9t1DTJg4rsRd0TvEcMWMYDRz2/s72-c/WhatsApp%20Image%202026-12-03%20at%203.22.50%20PM.jpeg",
+      "published": "2026-12-03T16:35:33.577+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত",
+      "desc": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত - কৃষক সেবা পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং...",
+      "link": "https://www.krishokseba.com/2026/11/training-on-demonstration-of-new-wheat.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhp3h0iZgIazW1dGjN-Y6ubdJNzUNI7vbdR4gyrRb76gWckKEzcxa-g_KCK0jBYh2gK9G3ttvBEptAeD9kS611ma3xQpr3tzugwW_98sCJyfzHUWXa2Br17D5JkCELUgi5mi-jWd1J6dTsc6uBqCiyIPsrCT4yJImQgEY_KDx1FlNh5fdpVR4mhXLJ1NgmF/s72-c/WhatsApp%20Image%202026-11-26%20at%203.46.57%20PM.jpeg",
+      "published": "2026-11-26T21:33:31.204+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত",
+      "desc": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত - কৃষক সেবা ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত আসাদুল্লাহ (ফরিদপুর): মাঠপর্যায়ের কৃ...",
+      "link": "https://www.krishokseba.com/2026/11/divisional-monthly-meeting-of.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhlWz5xUTuXYfykWh9IQcwh3h1CFTIPl3KWOeM1e0se5qAjTEig1F8dzZckWNKg9wSBr0WpobGi6tOCbuKj29rXruSWenacbwKrtggCsTrHdYCfXxOA7puw5vrbn1QVgGuJ5EfePtuB9PdaNvi_UiiYEDkv7sx8MoJA2d-kdUndWJQDoV6j_WHnav2Hu2Bv/s72-c/WhatsApp%20Image%202026-11-24%20at%2012.50.33%20PM.jpeg",
+      "published": "2026-11-24T14:06:39.635+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত",
+      "desc": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত - কৃষক সেবা সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলা...",
+      "link": "https://www.krishokseba.com/2026/11/discussion-meeting-held-in-sirajganj-on.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiVpEcxqWwCG4z4htGiIMUjz6orkO-deJDePKHQ041ELjqGCOrG-x0czbDJB4NDfqtP1buTpslOz7zo8z5RTB75F2WeW9v1IT86FamY5tciFLwu5b-HgDk50WVG0-xmu-zV9xDsopRo2U7N6x1DEwVzSfDVnbH3feWT6RsMkz9Wf-RXEhDsLBSfISRRTChm/s72-c/WhatsApp%20Image%202026-11-22%20at%206.34.06%20PM.jpeg",
+      "published": "2026-11-22T21:12:26.562+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত",
+      "desc": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে...",
+      "link": "https://www.krishokseba.com/2026/11/a-field-day-was-held-in-ishwardi-pabna.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhRYvcObf7IhEA12c2TMGL3OCTps1myOzX348mEeYiT-g8-9uYywK9yuMIN1z7zOEWkOEpawq7Ea-WOdRR1xV39hupqB_TpJWM648WM1fiAkLfTlFmujDzD2n_Xjoiqwc2OfleX-NGo_6oX6T9-cID6k-x-j8xcETeDI1jXV6GnUn8LBATrjRm60Oc9KjG4/s72-c/WhatsApp%20Image%202026-11-19%20at%208.01.30%20PM.jpeg",
+      "published": "2026-11-19T21:09:00.000+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+      "desc": "কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত...",
+      "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-for-farmers.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiazVexDYihixNPd4_zHcVkwmFa2VrAlDBBOfYrBUoEA8KeIzXWqbfx4cDPbwnb-3VUiAu2I_CynAL_InxPSacInyopBQXauJFzHsLzf8iE0UAGtIeHTfXNCfpZ9l5Wo-6NGqtReEzzqRRKAPjAMvdKEv6ScyiIjxrMLSNSD7MUX6kmHHZ8tmEK7fvEAqcE/s72-c/eddaa8aa-3cea-4c53-9f5f-128eec516d5c.jfif",
+      "published": "2026-11-18T21:42:08.939+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+      "desc": "ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশ...",
+      "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-on-service.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgwjxNRQ2pAXkMukvR6okwwEgtWocDXs8ejcMk7JsPc-XjU2Pd7v6Gip8koXFrN3SgIDaDJ2GnGrn4ydN8ci3bES5CSughTI1K0e8Mw1C8nfDd10-4RVkBhX9eNYfL2GGfQXKmCu3ov_7nZICoyqAQCIwaZozn3dXfaSPT7DHC4h9VMBXbgpBnXTY0FkB7H/s72-c/WhatsApp%20Image%202026-11-18%20at%205.02.17%20PM.jpeg",
+      "published": "2026-11-18T21:21:23.891+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন",
+      "desc": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন সংবাদ সংগ্রহে: মোঃ...",
+      "link": "https://www.krishokseba.com/2026/11/inauguration-of-distribution-of-free.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjxjl8ppvchKW_tSIRxzgPyDAK9ZZWwi2H0kPpCfemVaIMejwhTppnuX0jhrEB-G2vXnIId6LrvG0rh4wcBLwnRMWohc-CTrMBiNftZN8QiBPeVGrh9RJcauxi1ZViCSa1b6lq5i5Gzvnb2kCkvc1qFzuG-hmEYnApeLMBMMphnSQUSXuGhYkQaXlKFkzqX/s72-c/WhatsApp%20Image%202026-11-18%20at%203.58.34%20PM.jpeg",
+      "published": "2026-11-18T19:10:34.628+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ সম্পন্ন",
+      "desc": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ সম্পন্ন পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্প...",
+      "link": "https://www.krishokseba.com/2026/11/bsris-3-day-annual-research-review-and.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj-QJUraeTcceRyZmRwNg69uMiOSHSa18JC7PPfjTwoeEBt3caeVDdbwwa3nWJv7X1_VSKLs88D5_rMHiN_sN1Ngk9bAVmIvLZVbw0ztNiGzyWOC1IQAFS5NPzYgiZ5i_N7Guyo5tYCBe5x5dXScg4RhNDuNpVg0uWWl_U_MxiZ3NVo3FcsHNjkv03xnmlh/s72-c/WhatsApp%20Image%202026-11-17%20at%2012.43.33%20AM.jpeg",
+      "published": "2026-11-16T18:00:00.000+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ এর উদ্বোধন",
+      "desc": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ এর উদ্বোধন সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, পাবনা। পাবনার ঈশ্বরদীতে বাংলাদেশ সুগারক্রপ...",
+      "link": "https://www.krishokseba.com/2026/11/inauguration-of-bsris-3-day-annual.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgbgqqbu256mDJECvBq5PwyC27LH1ZaMtDqnvXU_QGX0QsHuHNt1MsAT0_ufCwlwlWigJ05oiezAqt0biV9G2lOjRoulyZ2CD34F_-mnKWYCNf1b8lEfUhc2gcf8FXvtWczlhWFLMCBPO3E2C9_Ztfn6Gkj5BoXEkFJTeX_Ljogdo9L2RQ1nsyGyS8GiQ3T/s72-c/WhatsApp%20Image%202026-11-14%20at%205.52.10%20PM.jpeg",
+      "published": "2026-11-14T10:05:00.000+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত",
+      "desc": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত অতিথিবৃন্দ শিক্ষার্থীদের মাঝে গাছের চারা ও পুষ্টি প্লেট বিতরণ করছে...",
+      "link": "https://www.krishokseba.com/2026/11/a-campaign-on-applied-nutrition-was.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhaft9HTElH2ScAhQPA9K1xaN3vkBUvh0r77BRQr7IxZuozxiEpdsDufjocLoxAVjFKjlfob2YYhc2kUbdE6HDgta5WWD-7WDjeanvcsASuLrWuVry4hLA4eRejITrRVXSuK-TaG0jpmDyiBdVR01S5egCRiLhPcf1RLporrGh8_4Tk7YvTGO5cwKcZLf3S/s72-c/6742ed5e-b7c4-4538-a333-85366b9ad522.jfif",
+      "published": "2026-11-11T22:42:54.905+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "সিরাজগঞ্জে রেমিট্যান্স যোদ্ধাদের সুস্বাস্থ্য ও পুষ্টি সচেতনতা নিশ্চিতকরণে দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+      "desc": "সিরাজগঞ্জে রেমিট্যান্স যোদ্ধাদের সুস্বাস্থ্য ও পুষ্টি সচেতনতা নিশ্চিতকরণে দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত মোঃ গোলাম আরিফ, পাবনা। সিরাজগঞ্জ প্রতিনিধি: দেশের অর্থনীতির অন্যতম প্রধান...",
+      "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-was-held-in.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhd5EgFIIt4c8gBrTYA4Lv50UkshpAt6zGiv6PG1xoBAw8-Mk1TVCaErJLQgqNELcZ2tm6pUNVYO8uM6rcH9Uyl0cYxXh2ShSOn6onYw4G_gzJmzoUt3LP3_2bVhmg85zaF0LEZOVYisJBMKV63zVw3cbz4wlu3aWIvL1N3TUDJ9N-ZAtWb13OJbAv_jcDL/s72-c/WhatsApp%20Image%202026-11-10%20at%203.36.10%20PM.jpeg",
+      "published": "2026-11-10T20:19:00.000+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি",
+      "desc": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের ভূমি সেবা ডিজিটাইজেশনের অন্যতম বড় অর্জন হলো অ...",
+      "link": "https://www.krishokseba.com/2026/11/policy-and-institutional-proposals-for.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgNQxVN5HAAuFROeyGXwTlp2A87q3sEHCsot0Uq6xEtjshIRHdFqZCv4AD6zyI4cNP8XXqa1T3X5U-RCT0Q9LmIfm5mJBKz0PWigLn8IdgAwsglGtuURohdWwXjKkom5oLuU__XSxCGaHMgDtCg2fGL3GTdSl4hMfqucEQn9blcMDHu-NDAAxYJmy2Nk7j7/s72-c/Gemini_Generated_Image_rgjvu2rgjvu2rgjv.jfif",
+      "published": "2026-11-03T23:01:18.482+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন",
+      "desc": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, পাবনা সুজানগর (পাবনা) প্রতিনিধি পাবনার...",
+      "link": "https://www.krishokseba.com/2026/11/inauguration-of-3-day-training-program.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEinN2t5Y2SbVxcli0EBD0nRXDmwERsQITmijObAhgUjMJAaTSXWO4DC1uVSgzLAE4lO4LIJva5pTUGZKahVDYVwuEgW7TFWm8hFMqccQk_03566aCkc6EZb2u5HzKTxS8XM0mjyLbD6a9OW1H4UF6duR9gUWhl7hdinDgrgCtF0sBdShHF-2shyphenhyphenskZ-WsGE/s72-c/Capture.JPG",
+      "published": "2026-11-03T16:17:27.404+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "জয়পুরহাটের কালাইয়ে রাসায়নিক সারের যৌক্তিক ব্যবহার ও মাটি সুরক্ষা বিষয়ে উদ্বুদ্ধকরণ সভা অনুষ্ঠিত",
+      "desc": "প্রধান অতিথির বক্তব্য রাখছেন কালাই উপজেলা নির্বাহী অফিসার ফয়সাল আহমেদ জয়পুরহাটের কালাইয়ে রাসায়নিক সারের যৌক্তিক ব্যবহার ও মাটি সুরক্ষা বিষয়ে উদ্বুদ্ধকরণ সভা অনুষ্ঠিত আহমেদ...",
+      "link": "https://www.krishokseba.com/2026/11/an-awareness-meeting-on-rational-use-of.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgHy3PTQFOhMq5WGEj6N502RAzQDPFLY6YuGC0nB1Jy_bsdIVf_XXxbKKLuLEz5T2Fp9QOoNNrf37yp2RYx2gbkD-uVEOId-b8wRrD3iFOwKAMszzeiOEWQNYdBID8NsWLeEnlPbLLwiTgKm7WhNtGkt_lkqGvOfzRYeNR9IeAnHuQZ2iP-UdRnp9U4n-5l/s72-c/WhatsApp%20Image%202026-11-03%20at%2010.15.15%20PM.jpeg",
+      "published": "2026-11-02T10:40:00.000+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "সিরাজগঞ্জে বারটানের উদ্যোগে নারীদের স্বাস্থ্য সচেতনতা ও পুষ্টি বিষয়ক প্রশিক্ষণ অনুষ্ঠিত",
+      "desc": "সিরাজগঞ্জে বারটানের উদ্যোগে নারীদের স্বাস্থ্য সচেতনতা ও পুষ্টি বিষয়ক প্রশিক্ষণ অনুষ্ঠিত প্রশিক্ষণার্থীদের মাঝে পুষ্টিপ্লেট বিতরণ করছেন প্রধান বৈজ্ঞানিক কর্মকর্তা ড. এম এ মজিদ ম...",
+      "link": "https://www.krishokseba.com/2026/10/training-on-health-awareness-for-women.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiyRuVlA0AxfIWa8eqiNlnpuXMp3JkI3kTMaucRbI727D5UQINQIirmebACpcQPsglhPd3krlfKi0GwnWOnqXVpvbqiTxV0I7b5mJ7aGvk9Wf0N8ldw3Tk1whFNSMQ7nAD-6uVnwxSxJ6yjQkM9iwqhTkjd4cr8HidWnGIVK6nmlyQHTAm7UMKaWZBbmX7d/s72-c/Screenshot%202026-10-29%20200425.jpg",
+      "published": "2026-10-29T19:53:32.783+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের আঞ্চলিক মাসিক সভা অনুষ্ঠিত: আধুনিক কৃষি প্রযুক্তি বিস্তার ও সার মনিটরিংয়ে কঠোর নজরদারির নির্দেশ",
+      "desc": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের আঞ্চলিক মাসিক সভা অনুষ্ঠিত: আধুনিক কৃষি প্রযুক্তি বিস্তার ও সার মনিটরিংয়ে কঠোর নজরদারির নির্দেশ আসাদুল্লাহ (ফরিদপুর) কৃষক সেবা ও আধুনিক কৃষি...",
+      "link": "https://www.krishokseba.com/2026/10/regional-monthly-meeting-of-department.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGOvFuZICC3OerI5vRVh_qB6V_DDn89HXe_pDA1vGjHL6WRkLvye-q7sbm6vXYgWHfrXOqA4AFisfIU-PaDVIJpWD4Lxkdz846QqjmISeY6lGT_FtG_iW8Hwy8rMDqgdUHXyDmkTtF6ZpEDHa5UGrLL2ZPduu_2GH9Z_EPxxzZ2o_nw1o-zn5rSMSo6LrE/s72-c/WhatsApp%20Image%202026-10-28%20at%203.37.43%20PM.jpeg",
+      "published": "2026-10-28T20:35:49.801+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    }
+  ],
+  "crops": [
+    {
+      "title": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা",
+      "desc": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা \"আপনার ফসলের যেকোনো সমস্যায় আজই ভিজিট করুন: এখানে ক্লিক করুন \" ডিজিটাল ফসল ডায...",
+      "link": "https://www.krishokseba.com/2026/05/krishokseba-pesticide-suggestion-page.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEigOziPB36_srOeiQ8y6r1tTSL0MuZVYkKNt3hGo_6SYeW7aADyBF7ca7WbLnhKgNzPbrGV-Q9_vtXzZ49ya4owJ40LmzVGpXSIO09sEqwpAYPrCLfiCKlgTsb_KOOKoTJmzfsfyBCFRcJFtWoqeQMjuwDjoqZ_VWwG3PWEhij7fOH59OuAwFKUeiV_1wWY/s72-c/%E0%A6%9B%E0%A6%AC%E0%A6%BF-%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%95%20%E0%A6%B8%E0%A7%87%E0%A6%AC%E0%A6%BE%20%E0%A6%AA%E0%A7%87%E0%A6%9C.png",
+      "published": "2026-05-16T21:53:40.689+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "আউশ ধান এর একর প্রতি সম্ভাব্য উৎপাদন খরচ বিবরণী",
+      "desc": "আউশ ধান (মোটা, মাঝারি ও চিকন)- এর একর প্রতি সম্ভাব্য উৎপাদন খরচ বিবরণী BRRI 98 আউশ (মোটা) এর একর প্রতি উৎপাদন খরচ (২০২5-26) ফসলের নামঃ আউশ (মোটা) মৌসুমঃ খরিপ-১ ক্রমিক নং উপকরণের...",
+      "link": "https://www.krishokseba.com/2026/02/blog-post_13.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjl1QZMykEU8OT6h7K0EvuOEjWnUDHmEtiiHzYSTF7bh_9lMRuYcKy6BEelHeZ9xCaBFi1bs1UerXdMGliPqr4x6pioyOD2Bq6oPKSP4SOdUhbPgtLAT42vbuhuxmpva-jMYT5MaEXq0KsAOporTou1DZaZkYmtQudZV3f67dY_lKJ-wOXt4QGc-rI43DO-/s72-c/download.jpeg",
+      "published": "2026-02-13T17:07:00.006+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    },
+    {
+      "title": "বোরো ধানের মাঝারি আকারের জাতসমূহের একর প্রতি উৎপাদন খরচ (২০২৫-২৬ অর্থবছর অনুযায়ী)",
+      "desc": "বোরো ধান (মাঝারী চাল) এর একর প্রতি উৎপাদন খরচ (২০২৫-২৬) বোরো ধান বাংলাদেশে আউশ আমন ও বোরো ধান চাষাবাদের ক্ষেত্রে সেচ মৌসুমে আবাদ হয়ে থাকে বোরো ধান। অক্টোবরের মাঝামাঝি থেকে প্রায়...",
+      "link": "https://www.krishokseba.com/2025/12/blog-post.html",
+      "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiLoDIkfP4koLjjlPp5P3hd5OQLGttsxDcl36yQVdHlQU_lOdWb2_r6Nyj5y0BMsp4VJuSvkRwZUmecGyNL_L51ZMqHiDePzwBt9VAtnW85TcOKmlTgqcwYC7ijUof8yraVy3AJW08QqhDrNrw_XHU1v7lkOCA6uUaXJm_px5f4n6HQsHjX-aoHI1iSrFk_/s72-w611-h181-c/images%20(6).jpeg.jpg",
+      "published": "2025-12-16T15:10:00.005+06:00",
+      "cta": "বিস্তারিত পড়ুন"
+    }
+  ],
+  "sections": {
+    "popular": [
+      {
+        "title": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ",
+        "desc": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ প্রধান অতিথির বক্তব্য রাখছেন কৃষি তথ্য সার্ভিস এর পরিচালক কৃষিবিদ মোঃ মসীহুর রহম...",
+        "link": "https://www.krishokseba.com/2026/12/training-for-officials-in-bogura-on-use.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgRHN7qNUqpvza9zJwOjA02X4QOuli03tcY9B2oxtlkA4YvdeVLGb_YJLt39FcCYLM3-gPZJTkY0VodvRCAY1FfLEN6aPWwFsRaaZEWRkb-akJjSNY-Vf8W0gN4VEUb-YGj26NL9VNrT4kDd_rYuXz5xJNoo7YwCUIsnC3YPN-ZYY8IlprEjGWG9hSYMJrq/s72-c/99066a15-27d6-48b7-8664-65034c1d530e.jpeg",
+        "published": "2026-12-07T14:04:35.086+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ঈশ্বরদীতে শতাধিক কৃষক-কৃষাণীকে দিনব্যাপী প্রশিক্ষণ দিল বিনা",
+        "desc": "ঈশ্বরদীতে শতাধিক কৃষক-কৃষাণীকে দিনব্যাপী প্রশিক্ষণ দিল বিনা ঈশ্বরদী কৃষি প্রশিক্ষণ ইনস্টিটিউটে বিনা আয়োজিত কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ কর্মশালা। সংবাদ সংগ্রহে: মোঃ গোলাম...",
+        "link": "https://www.krishokseba.com/2026/12/bina-provided-day-long-training-to-over.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhCKUKPp6CkeJPH2S-5oCd0evy-iwdNcVzYXM2DZhhyphenhyphenu-5wTbFErC-6mNDsPv9BSZkmGRKxlZhq8jUwbK5EkEfFY9rfXgnZol-AjK5q5vfobsHUr2YHaF1rgdl38__VkIOR6WdGoy7HfvtpjNoBwLU7O1F1mDV-YtWBrY482i7C0-8-iMJhUxQDI9UuRSxP/s72-c/WhatsApp%20Image%202026-12-03%20at%204.09.02%20PM.jpeg",
+        "published": "2026-12-03T16:52:51.699+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত",
+        "desc": "নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত - কৃষক সেবা নগরকান্দায় কৃষক কার্ড বিতরণ কর্মসূচি অনুষ্ঠিত আসাদুল্লাহ (ফরিদপুর): ‘কৃষক বাঁচলে বাঁচবে দেশ, সবার আগে বাংলাদেশ’—এই যু...",
+        "link": "https://www.krishokseba.com/2026/12/farmer-card-distribution-program-held.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEha-h_SBetPkzDFTzwTqWpKXwv04FVaxI_3peffIOW8YeigqDpOoqk9rj5uUJnNhS6mXOOdZNdvQQCR1G-SAObuFCtG9xRjjrfdgHRUXKXcGFqzhX0xRyuJaWYikfiebe99ct9tAN6fvXPdbUbMPvx6Yf_5nriGQX1bNYE1s52NrlTt35tlEfBqiksOHU4y/s72-c/WhatsApp%20Image%202026-12-03%20at%206.47.10%20AM.jpeg",
+        "published": "2026-12-03T16:43:05.687+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত",
+        "desc": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত - কৃষক সেবা পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলাম...",
+        "link": "https://www.krishokseba.com/2026/12/harvesting-and-field-day-for-zinc.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Y3pOrHNSiJnOH70BeNlRf15HEy1ZY_Jb3td_IY2QjLQp6H-K1gyLUeQtAclyuD9iDCpr1bMTD5OtjGrsvgLdCigV1TYEy_hS3EbZNNjt07_kB8vYuhn-HAPyU8HvqEdxtAhOtOcM7_a2wSzTbkr4GE0OVFtxkZKiLCz9t1DTJg4rsRd0TvEcMWMYDRz2/s72-c/WhatsApp%20Image%202026-12-03%20at%203.22.50%20PM.jpeg",
+        "published": "2026-12-03T16:35:33.577+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত",
+        "desc": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত - কৃষক সেবা পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং...",
+        "link": "https://www.krishokseba.com/2026/11/training-on-demonstration-of-new-wheat.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhp3h0iZgIazW1dGjN-Y6ubdJNzUNI7vbdR4gyrRb76gWckKEzcxa-g_KCK0jBYh2gK9G3ttvBEptAeD9kS611ma3xQpr3tzugwW_98sCJyfzHUWXa2Br17D5JkCELUgi5mi-jWd1J6dTsc6uBqCiyIPsrCT4yJImQgEY_KDx1FlNh5fdpVR4mhXLJ1NgmF/s72-c/WhatsApp%20Image%202026-11-26%20at%203.46.57%20PM.jpeg",
+        "published": "2026-11-26T21:33:31.204+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত",
+        "desc": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত - কৃষক সেবা ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের বিভাগীয় মাসিক সভা অনুষ্ঠিত আসাদুল্লাহ (ফরিদপুর): মাঠপর্যায়ের কৃ...",
+        "link": "https://www.krishokseba.com/2026/11/divisional-monthly-meeting-of.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhlWz5xUTuXYfykWh9IQcwh3h1CFTIPl3KWOeM1e0se5qAjTEig1F8dzZckWNKg9wSBr0WpobGi6tOCbuKj29rXruSWenacbwKrtggCsTrHdYCfXxOA7puw5vrbn1QVgGuJ5EfePtuB9PdaNvi_UiiYEDkv7sx8MoJA2d-kdUndWJQDoV6j_WHnav2Hu2Bv/s72-c/WhatsApp%20Image%202026-11-24%20at%2012.50.33%20PM.jpeg",
+        "published": "2026-11-24T14:06:39.635+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত - কৃষক সেবা সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলা...",
+        "link": "https://www.krishokseba.com/2026/11/discussion-meeting-held-in-sirajganj-on.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiVpEcxqWwCG4z4htGiIMUjz6orkO-deJDePKHQ041ELjqGCOrG-x0czbDJB4NDfqtP1buTpslOz7zo8z5RTB75F2WeW9v1IT86FamY5tciFLwu5b-HgDk50WVG0-xmu-zV9xDsopRo2U7N6x1DEwVzSfDVnbH3feWT6RsMkz9Wf-RXEhDsLBSfISRRTChm/s72-c/WhatsApp%20Image%202026-11-22%20at%206.34.06%20PM.jpeg",
+        "published": "2026-11-22T21:12:26.562+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত",
+        "desc": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে...",
+        "link": "https://www.krishokseba.com/2026/11/a-field-day-was-held-in-ishwardi-pabna.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhRYvcObf7IhEA12c2TMGL3OCTps1myOzX348mEeYiT-g8-9uYywK9yuMIN1z7zOEWkOEpawq7Ea-WOdRR1xV39hupqB_TpJWM648WM1fiAkLfTlFmujDzD2n_Xjoiqwc2OfleX-NGo_6oX6T9-cID6k-x-j8xcETeDI1jXV6GnUn8LBATrjRm60Oc9KjG4/s72-c/WhatsApp%20Image%202026-11-19%20at%208.01.30%20PM.jpeg",
+        "published": "2026-11-19T21:09:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত কালুখালীতে আধুনিক কৃষি প্রযুক্তি সম্প্রসারণে কৃষক-কৃষাণীদের দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত...",
+        "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-for-farmers.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiazVexDYihixNPd4_zHcVkwmFa2VrAlDBBOfYrBUoEA8KeIzXWqbfx4cDPbwnb-3VUiAu2I_CynAL_InxPSacInyopBQXauJFzHsLzf8iE0UAGtIeHTfXNCfpZ9l5Wo-6NGqtReEzzqRRKAPjAMvdKEv6ScyiIjxrMLSNSD7MUX6kmHHZ8tmEK7fvEAqcE/s72-c/eddaa8aa-3cea-4c53-9f5f-128eec516d5c.jfif",
+        "published": "2026-11-18T21:42:08.939+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত ফরিদপুরে ১০ম–২০তম গ্রেডের সরকারি কর্মচারীদের চাকরি বিধিমালা বিষয়ক দিনব্যাপী প্রশ...",
+        "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-on-service.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgwjxNRQ2pAXkMukvR6okwwEgtWocDXs8ejcMk7JsPc-XjU2Pd7v6Gip8koXFrN3SgIDaDJ2GnGrn4ydN8ci3bES5CSughTI1K0e8Mw1C8nfDd10-4RVkBhX9eNYfL2GGfQXKmCu3ov_7nZICoyqAQCIwaZozn3dXfaSPT7DHC4h9VMBXbgpBnXTY0FkB7H/s72-c/WhatsApp%20Image%202026-11-18%20at%205.02.17%20PM.jpeg",
+        "published": "2026-11-18T21:21:23.891+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন",
+        "desc": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন সংবাদ সংগ্রহে: মোঃ...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-distribution-of-free.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjxjl8ppvchKW_tSIRxzgPyDAK9ZZWwi2H0kPpCfemVaIMejwhTppnuX0jhrEB-G2vXnIId6LrvG0rh4wcBLwnRMWohc-CTrMBiNftZN8QiBPeVGrh9RJcauxi1ZViCSa1b6lq5i5Gzvnb2kCkvc1qFzuG-hmEYnApeLMBMMphnSQUSXuGhYkQaXlKFkzqX/s72-c/WhatsApp%20Image%202026-11-18%20at%203.58.34%20PM.jpeg",
+        "published": "2026-11-18T19:10:34.628+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ সম্পন্ন",
+        "desc": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ সম্পন্ন পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্প...",
+        "link": "https://www.krishokseba.com/2026/11/bsris-3-day-annual-research-review-and.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj-QJUraeTcceRyZmRwNg69uMiOSHSa18JC7PPfjTwoeEBt3caeVDdbwwa3nWJv7X1_VSKLs88D5_rMHiN_sN1Ngk9bAVmIvLZVbw0ztNiGzyWOC1IQAFS5NPzYgiZ5i_N7Guyo5tYCBe5x5dXScg4RhNDuNpVg0uWWl_U_MxiZ3NVo3FcsHNjkv03xnmlh/s72-c/WhatsApp%20Image%202026-11-17%20at%2012.43.33%20AM.jpeg",
+        "published": "2026-11-16T18:00:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ এর উদ্বোধন",
+        "desc": "পাবনায় বিএসআরআই-এর ৩ দিনব্যাপী বার্ষিক গবেষণা পর্যালোচনা ও কর্মসূচি পরিকল্পনা কর্মশালা-২০২৬ এর উদ্বোধন সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, পাবনা। পাবনার ঈশ্বরদীতে বাংলাদেশ সুগারক্রপ...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-bsris-3-day-annual.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgbgqqbu256mDJECvBq5PwyC27LH1ZaMtDqnvXU_QGX0QsHuHNt1MsAT0_ufCwlwlWigJ05oiezAqt0biV9G2lOjRoulyZ2CD34F_-mnKWYCNf1b8lEfUhc2gcf8FXvtWczlhWFLMCBPO3E2C9_Ztfn6Gkj5BoXEkFJTeX_Ljogdo9L2RQ1nsyGyS8GiQ3T/s72-c/WhatsApp%20Image%202026-11-14%20at%205.52.10%20PM.jpeg",
+        "published": "2026-11-14T10:05:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত অতিথিবৃন্দ শিক্ষার্থীদের মাঝে গাছের চারা ও পুষ্টি প্লেট বিতরণ করছে...",
+        "link": "https://www.krishokseba.com/2026/11/a-campaign-on-applied-nutrition-was.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhaft9HTElH2ScAhQPA9K1xaN3vkBUvh0r77BRQr7IxZuozxiEpdsDufjocLoxAVjFKjlfob2YYhc2kUbdE6HDgta5WWD-7WDjeanvcsASuLrWuVry4hLA4eRejITrRVXSuK-TaG0jpmDyiBdVR01S5egCRiLhPcf1RLporrGh8_4Tk7YvTGO5cwKcZLf3S/s72-c/6742ed5e-b7c4-4538-a333-85366b9ad522.jfif",
+        "published": "2026-11-11T22:42:54.905+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে রেমিট্যান্স যোদ্ধাদের সুস্বাস্থ্য ও পুষ্টি সচেতনতা নিশ্চিতকরণে দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে রেমিট্যান্স যোদ্ধাদের সুস্বাস্থ্য ও পুষ্টি সচেতনতা নিশ্চিতকরণে দিনব্যাপী প্রশিক্ষণ অনুষ্ঠিত মোঃ গোলাম আরিফ, পাবনা। সিরাজগঞ্জ প্রতিনিধি: দেশের অর্থনীতির অন্যতম প্রধান...",
+        "link": "https://www.krishokseba.com/2026/11/a-day-long-training-session-was-held-in.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhd5EgFIIt4c8gBrTYA4Lv50UkshpAt6zGiv6PG1xoBAw8-Mk1TVCaErJLQgqNELcZ2tm6pUNVYO8uM6rcH9Uyl0cYxXh2ShSOn6onYw4G_gzJmzoUt3LP3_2bVhmg85zaF0LEZOVYisJBMKV63zVw3cbz4wlu3aWIvL1N3TUDJ9N-ZAtWb13OJbAv_jcDL/s72-c/WhatsApp%20Image%202026-11-10%20at%203.36.10%20PM.jpeg",
+        "published": "2026-11-10T20:19:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি",
+        "desc": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের ভূমি সেবা ডিজিটাইজেশনের অন্যতম বড় অর্জন হলো অ...",
+        "link": "https://www.krishokseba.com/2026/11/policy-and-institutional-proposals-for.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgNQxVN5HAAuFROeyGXwTlp2A87q3sEHCsot0Uq6xEtjshIRHdFqZCv4AD6zyI4cNP8XXqa1T3X5U-RCT0Q9LmIfm5mJBKz0PWigLn8IdgAwsglGtuURohdWwXjKkom5oLuU__XSxCGaHMgDtCg2fGL3GTdSl4hMfqucEQn9blcMDHu-NDAAxYJmy2Nk7j7/s72-c/Gemini_Generated_Image_rgjvu2rgjvu2rgjv.jfif",
+        "published": "2026-11-03T23:01:18.482+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন",
+        "desc": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, পাবনা সুজানগর (পাবনা) প্রতিনিধি পাবনার...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-3-day-training-program.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEinN2t5Y2SbVxcli0EBD0nRXDmwERsQITmijObAhgUjMJAaTSXWO4DC1uVSgzLAE4lO4LIJva5pTUGZKahVDYVwuEgW7TFWm8hFMqccQk_03566aCkc6EZb2u5HzKTxS8XM0mjyLbD6a9OW1H4UF6duR9gUWhl7hdinDgrgCtF0sBdShHF-2shyphenhyphenskZ-WsGE/s72-c/Capture.JPG",
+        "published": "2026-11-03T16:17:27.404+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "জয়পুরহাটের কালাইয়ে রাসায়নিক সারের যৌক্তিক ব্যবহার ও মাটি সুরক্ষা বিষয়ে উদ্বুদ্ধকরণ সভা অনুষ্ঠিত",
+        "desc": "প্রধান অতিথির বক্তব্য রাখছেন কালাই উপজেলা নির্বাহী অফিসার ফয়সাল আহমেদ জয়পুরহাটের কালাইয়ে রাসায়নিক সারের যৌক্তিক ব্যবহার ও মাটি সুরক্ষা বিষয়ে উদ্বুদ্ধকরণ সভা অনুষ্ঠিত আহমেদ...",
+        "link": "https://www.krishokseba.com/2026/11/an-awareness-meeting-on-rational-use-of.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgHy3PTQFOhMq5WGEj6N502RAzQDPFLY6YuGC0nB1Jy_bsdIVf_XXxbKKLuLEz5T2Fp9QOoNNrf37yp2RYx2gbkD-uVEOId-b8wRrD3iFOwKAMszzeiOEWQNYdBID8NsWLeEnlPbLLwiTgKm7WhNtGkt_lkqGvOfzRYeNR9IeAnHuQZ2iP-UdRnp9U4n-5l/s72-c/WhatsApp%20Image%202026-11-03%20at%2010.15.15%20PM.jpeg",
+        "published": "2026-11-02T10:40:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে বারটানের উদ্যোগে নারীদের স্বাস্থ্য সচেতনতা ও পুষ্টি বিষয়ক প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে বারটানের উদ্যোগে নারীদের স্বাস্থ্য সচেতনতা ও পুষ্টি বিষয়ক প্রশিক্ষণ অনুষ্ঠিত প্রশিক্ষণার্থীদের মাঝে পুষ্টিপ্লেট বিতরণ করছেন প্রধান বৈজ্ঞানিক কর্মকর্তা ড. এম এ মজিদ ম...",
+        "link": "https://www.krishokseba.com/2026/10/training-on-health-awareness-for-women.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiyRuVlA0AxfIWa8eqiNlnpuXMp3JkI3kTMaucRbI727D5UQINQIirmebACpcQPsglhPd3krlfKi0GwnWOnqXVpvbqiTxV0I7b5mJ7aGvk9Wf0N8ldw3Tk1whFNSMQ7nAD-6uVnwxSxJ6yjQkM9iwqhTkjd4cr8HidWnGIVK6nmlyQHTAm7UMKaWZBbmX7d/s72-c/Screenshot%202026-10-29%20200425.jpg",
+        "published": "2026-10-29T19:53:32.783+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের আঞ্চলিক মাসিক সভা অনুষ্ঠিত: আধুনিক কৃষি প্রযুক্তি বিস্তার ও সার মনিটরিংয়ে কঠোর নজরদারির নির্দেশ",
+        "desc": "ফরিদপুরে কৃষি সম্প্রসারণ অধিদপ্তরের আঞ্চলিক মাসিক সভা অনুষ্ঠিত: আধুনিক কৃষি প্রযুক্তি বিস্তার ও সার মনিটরিংয়ে কঠোর নজরদারির নির্দেশ আসাদুল্লাহ (ফরিদপুর) কৃষক সেবা ও আধুনিক কৃষি...",
+        "link": "https://www.krishokseba.com/2026/10/regional-monthly-meeting-of-department.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGOvFuZICC3OerI5vRVh_qB6V_DDn89HXe_pDA1vGjHL6WRkLvye-q7sbm6vXYgWHfrXOqA4AFisfIU-PaDVIJpWD4Lxkdz846QqjmISeY6lGT_FtG_iW8Hwy8rMDqgdUHXyDmkTtF6ZpEDHa5UGrLL2ZPduu_2GH9Z_EPxxzZ2o_nw1o-zn5rSMSo6LrE/s72-c/WhatsApp%20Image%202026-10-28%20at%203.37.43%20PM.jpeg",
+        "published": "2026-10-28T20:35:49.801+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "weather": [],
+    "farming": [
+      {
+        "title": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত",
+        "desc": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল আমন ধানের তিন জাত সম্প্রসারণে মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে...",
+        "link": "https://www.krishokseba.com/2026/11/a-field-day-was-held-in-ishwardi-pabna.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhRYvcObf7IhEA12c2TMGL3OCTps1myOzX348mEeYiT-g8-9uYywK9yuMIN1z7zOEWkOEpawq7Ea-WOdRR1xV39hupqB_TpJWM648WM1fiAkLfTlFmujDzD2n_Xjoiqwc2OfleX-NGo_6oX6T9-cID6k-x-j8xcETeDI1jXV6GnUn8LBATrjRm60Oc9KjG4/s72-c/WhatsApp%20Image%202026-11-19%20at%208.01.30%20PM.jpeg",
+        "published": "2026-11-19T21:09:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন",
+        "desc": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন সংবাদ সংগ্রহে: মোঃ...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-distribution-of-free.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjxjl8ppvchKW_tSIRxzgPyDAK9ZZWwi2H0kPpCfemVaIMejwhTppnuX0jhrEB-G2vXnIId6LrvG0rh4wcBLwnRMWohc-CTrMBiNftZN8QiBPeVGrh9RJcauxi1ZViCSa1b6lq5i5Gzvnb2kCkvc1qFzuG-hmEYnApeLMBMMphnSQUSXuGhYkQaXlKFkzqX/s72-c/WhatsApp%20Image%202026-11-18%20at%203.58.34%20PM.jpeg",
+        "published": "2026-11-18T19:10:34.628+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে শিক্ষার্থীদের সুস্বাস্থ্য ও স্মার্ট নাগরিক হিসেবে গড়ে তুলতে ফলিত পুষ্টি বিষয়ক ক্যাম্পেইন অনুষ্ঠিত অতিথিবৃন্দ শিক্ষার্থীদের মাঝে গাছের চারা ও পুষ্টি প্লেট বিতরণ করছে...",
+        "link": "https://www.krishokseba.com/2026/11/a-campaign-on-applied-nutrition-was.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhaft9HTElH2ScAhQPA9K1xaN3vkBUvh0r77BRQr7IxZuozxiEpdsDufjocLoxAVjFKjlfob2YYhc2kUbdE6HDgta5WWD-7WDjeanvcsASuLrWuVry4hLA4eRejITrRVXSuK-TaG0jpmDyiBdVR01S5egCRiLhPcf1RLporrGh8_4Tk7YvTGO5cwKcZLf3S/s72-c/6742ed5e-b7c4-4538-a333-85366b9ad522.jfif",
+        "published": "2026-11-11T22:42:54.905+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন",
+        "desc": "পাবনার সুজানগরে সুস্বাস্থ্য ও পুষ্টিসচেতনতা বৃদ্ধিতে ৩ দিনব্যাপী ফলিত পুষ্টি বিষয়ক প্রশিক্ষণের শুভ উদ্বোধন সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, পাবনা সুজানগর (পাবনা) প্রতিনিধি পাবনার...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-3-day-training-program.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEinN2t5Y2SbVxcli0EBD0nRXDmwERsQITmijObAhgUjMJAaTSXWO4DC1uVSgzLAE4lO4LIJva5pTUGZKahVDYVwuEgW7TFWm8hFMqccQk_03566aCkc6EZb2u5HzKTxS8XM0mjyLbD6a9OW1H4UF6duR9gUWhl7hdinDgrgCtF0sBdShHF-2shyphenhyphenskZ-WsGE/s72-c/Capture.JPG",
+        "published": "2026-11-03T16:17:27.404+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনায় সরকারি কর্মসূচিতে বায়োফর্টিফাইড ফসল অন্তর্ভুক্তিকরণ বিষয়ক অ্যাডভোকেসি কর্মশালা অনুষ্ঠিত",
+        "desc": "পাবনায় সরকারি কর্মসূচিতে বায়োফর্টিফাইড ফসল অন্তর্ভুক্তিকরণ বিষয়ক অ্যাডভোকেসি কর্মশালা অনুষ্ঠিত প্রধান অতিথির বক্তব্য রাখছেন পাবনা জেলা প্রশাসক মোঃ আমিনুল ইসলাম বাদল চন্দ্র সর...",
+        "link": "https://www.krishokseba.com/2026/10/advocacy-workshop-on-inclusion-of.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhMTth85R1SiiEPSk0zCFDRo8P1dHrfOtoSFKsx_ty-ToIdbMUZC5Kx26IBirsXMIG7i9xiESfudfrkR_DCTsr-YcyDaoQDmUT0HVcg3lkm_g-w1hLBTVRKH3e_Q-8u_TiYhufV-2NYFHpGKHYQ_cl9fsF1GLG2FaTPSvZ2OnNEX8M1fwIMKWHay81fPBcR/s72-c/WhatsApp%20Image%202026-10-26%20at%2010.27.22%20PM.jpeg",
+        "published": "2026-10-26T19:27:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল ও জনপ্রিয় তেল ফসলের জাত সম্প্রসারণে কৃষক প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "পাবনার ঈশ্বরদীতে বিনার উচ্চফলনশীল ও জনপ্রিয় তেল ফসলের জাত সম্প্রসারণে কৃষক প্রশিক্ষণ অনুষ্ঠিত বিনার উচ্চফলনশীল ও জনপ্রিয় তেল ফসলের জাত সম্প্রসারণে কৃষক প্রশিক্ষণে অতিথিবৃন্দ বক্...",
+        "link": "https://www.krishokseba.com/2026/10/a-training-session-for-farmers-was-held.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgkwHWEeAFmJDsdNuGznyYGpBR6SlvGdx_Vw3wkIoafjOY5RHOZE_E8_m1BHct9bOa8mnnIxwYStJOEMfxnkF_1s_BYqMRPdyx5_Y72OHUno250HzqetEdItqnUX5gdooKVEd3aCvHqHSBp4i4K01Komdt3RlLgUXfd3SrK1i4rgYJIV00phi4nbUDTLw1v/s72-c/WhatsApp%20Image%202026-10-25%20at%2011.28.45%20AM.jpeg",
+        "published": "2026-10-25T11:37:52.842+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "সিরাজগঞ্জে সরকারি কর্মসূচিতে বায়োফর্টিফাইড ফসল অন্তর্ভুক্তিকরণ বিষয়ক কর্মশালা অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে সরকারি কর্মসূচিতে বায়োফর্টিফাইড ফসল অন্তর্ভুক্তিকরণ বিষয়ক কর্মশালা অনুষ্ঠিত সিরাজগঞ্জে সরকারি কর্মসূচিতে বায়োফর্টিফাইড ফসল অন্তর্ভুক্তিকরণ বিষয়ক কর্মশালা অনুষ্ঠিত...",
+        "link": "https://www.krishokseba.com/2026/09/workshop-on-incorporating-biofortified.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEguSn09hAWx5pnOBbXxKhj72cl4ujBxbAl7J2_9ZknruDiEoPiJ0CfQatK_ahCN1pEuDMSwRTMmhCzvr2WSL5KuwMlR-sbj5c5-QA4zJxx7fMdV1uWltHaBdL0KYmW9s4j4R17aJGe_PT3MPe8IVxHj0TgSO_SFVW-pgZDCTfXHNnOhCw6xwhOxyh1Fn6P5/s72-c/Screenshot%202026-09-29%20235927.png",
+        "published": "2026-09-28T19:30:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বিদেশগামী কর্মীদের স্বাস্থ্য সুরক্ষায় ‘সুস্বাস্থ্যের জন্য ফলিত পুষ্টি’ বিষয়ক প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "বিদেশগামী কর্মীদের স্বাস্থ্য সুরক্ষায় ‘সুস্বাস্থ্যের জন্য ফলিত পুষ্টি’ বিষয়ক প্রশিক্ষণ অনুষ্ঠিত ‘সুস্বাস্থ্যের জন্য ফলিত পুষ্টি’ বিষয়ক প্রশিক্ষণ সংবাদ সংগ্রহে: মোঃ গোলাম আরিফ, ক...",
+        "link": "https://www.krishokseba.com/2026/09/training-on-applied-nutrition-for-good.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEisy0jVAy2Xd17bKgHS-nb9NTvB0kc7yfpEVouPatdztYus7V_G_bBFTvel682zF6bxe5tIoc5uCKBFaynlEkMd3_LeAxZfvC-yU8qhozdNpzlfElYludTNabKnVXcV7hfMP5rmeyyquUruE5BM7dJwyaxTi8AYGpWq48SPgzZf4FyCPd_NU9hWzpIJGgvt/s72-c/Screenshot%202026-09-29%20235307.png",
+        "published": "2026-09-24T23:56:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বগুড়া অঞ্চলে বিনা উদ্ভাবিত উচ্চ ফলনশীল এবং প্রতিকূলতা সহনশীল জাত ও প্রযুক্তি পরিচিতি, উৎপাদন কৌশল ও সম্প্রসারণ শীর্ষক প্রশিক্ষণ অনুষ্ঠিত",
+        "desc": "বগুড়া অঞ্চলে বিনা উদ্ভাবিত উচ্চ ফলনশীল এবং প্রতিকূলতা সহনশীল জাত ও প্রযুক্তি পরিচিতি, উৎপাদন কৌশল ও সম্প্রসারণ শীর্ষক প্রশিক্ষণ অনুষ্ঠিত আহমেদ আলী, পাবনা প্রধান অতিথির বক্তব্য...",
+        "link": "https://www.krishokseba.com/2026/08/training-on-introduction-of-high.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhHODI8ZwhmKOkwHSgqvkV_WD7255JnXVUqDlrKQdxN0Pn6E5nwYP1KtkWYg024R14bZzmo2QOFj3Tp-CeeCStbg0eObaPyKJ3WwyKeo0mq-wPflUHw64xIaoT-E_rPp0tgaBqepIfathbnOpvt2-QBFE7qqiyMErIRaGeL0arNOAGIjpB3H6BGVCG7hkI0/s72-c/WhatsApp%20Image%202026-08-31%20at%204.23.19%20PM.jpeg",
+        "published": "2026-08-31T18:07:23.444+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বগুড়া অঞ্চলের শস্যবিন্যাসে বিনা উদ্ভাবিত ফসলের জাত অর্ন্তভুক্তিকরণ কর্মশালা অনুষ্ঠিত",
+        "desc": "বগুড়া অঞ্চলের শস্যবিন্যাসে বিনা উদ্ভাবিত ফসলের জাত অর্ন্তভুক্তিকরণ কর্মশালা অনুষ্ঠিত বগুড়ায় বিনা উদ্ভাবিত জাত ও প্রযুক্তিসমূহ বিদ্যমান শস্যবিন্যাসে অন্তর্ভুক্তিকরণ বিষয়ক আঞ্চলি...",
+        "link": "https://www.krishokseba.com/2026/08/workshop-held-on-incorporating-non.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEifoYrBYf9UG-yjLeiD4gVmUCVcIEjInD5mmgEJSxXahDl8U88tu0AXYiGuAILRy5vfgusVKBsxWE6HgaOmOGAKLJYVq5kGPAyyWlGql6LPmBeYaA4YefFeIg1CQywUFv2VcXqx0qWh8zc8lb-Osy7yscsAJ8DGaGYy-OsKCoAlUyZb63hZHlTEdCBwEijN/s72-c/WhatsApp%20Image%202026-08-30%20at%206.52.45%20PM.jpeg",
+        "published": "2026-08-30T14:32:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে কৃষকদের মাঝে বিনামূল্যে ফসলের বীজ, সার ও চেক বিতরণ উদ্বোধন করলেন সংসদ সদস্য",
+        "desc": "পাবনা সদরে কৃষকদের মাঝে বিনামূল্যে ফসলের বীজ, সার ও চেক বিতরণ উদ্বোধন করলেন সংসদ সদস্য প্রণোদনা বিতরণ করছেন পাবনা-৫ (সদর) আসনের সংসদ সদস্য প্রণোদনা বিতরণ করছেন পাবনা-৫ (সদর) আসন...",
+        "link": "https://www.krishokseba.com/2026/08/mp-inaugurates-distribution-of-free.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjINik8BOgoJJUsvQnh_etwoU4wMmnAQswYpMp5WddUmzo9g_rDfVXji0Jb-rV1kVweH1RB7ni2LFD3Za-fcl2GOf8vPTre8YsIUSlORGAjFYqn-0qVrCgbl_pwVp6Kw0FdbLMjQ0RmLbqbl4jAk0ZU-SWqI4byZmlQ5Vr6475B4UwkCLVznyvK5Z0FQ1E7/s72-w800-h475-c/WhatsApp%20Image%202026-08-26%20at%206.21.01%20PM.jpeg",
+        "published": "2026-08-26T14:37:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পেঁয়াজ সংরক্ষণে এয়ার ফ্লো মেশিনের যুগান্তকারী সাফল্য: আরও ১৫ হাজার মেশিন দিচ্ছে সরকার",
+        "desc": "পেঁয়াজ সংরক্ষণে এয়ার ফ্লো মেশিনের যুগান্তকারী সাফল্য: আরও ১৫ হাজার মেশিন দিচ্ছে সরকার -মহাপরিচালক, ডিএই এয়ার ফ্লো মেশিন পরিদর্শন করছেন কৃষিবিদ মোঃ আব্দুর রহিম, মহাপরিচালক, কৃ...",
+        "link": "https://www.krishokseba.com/2026/08/air-flow-machine-breakthrough-in-onion.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiL4Vrbhnq2_VUkfKRPE2zQNpsLWvcFt-Xign4CjMKaXaTSqMavYQoR0-fi-nLyQ3CmhK3CcDobYunFZLR0oFlect593RAt4sOGq-dNPKLo7Ror5VA-4bjnIuWvaeRJQuV9MUxrCDdhdMpLTCDI_8c0ltCZm6rlyPeWwdOoPDByK2X6szSPp_Qioo-rzlW9/s72-c/ee.jpeg",
+        "published": "2026-08-06T19:17:35.146+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ফরিদপুর অঞ্চলের শস্যবিন্যাসে বিনা, গোপালগঞ্জ উদ্ভাবিত ফসলের জাত অর্ন্তভুক্তিকরণ কর্মশালা অনুষ্ঠিত",
+        "desc": "ফরিদপুর অঞ্চলের শস্যবিন্যাসে বিনা, গোপালগঞ্জ উদ্ভাবিত জাত অর্ন্তভুক্তিকরণ কর্মশালা অনুষ্ঠিত আসাদুল্লাহ (ফরিদপুর প্রতিনিধি) বাংলাদেশ পরমাণু কৃষি গবেষণা ইনস্টিটিউট (বিনা) উপকেন্দ্...",
+        "link": "https://www.krishokseba.com/2026/07/workshop-on-incorporating-non-invented.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgXNAPFo7kQd5w6s3db30Yi0epG9W6v3kPVfHlKO2dOz8NoR92CL_dt72vhhObX0TIqPl_muJiHPGtwOl1Qhlq9H8TIYqT04JIRZokj4cXi5IWNlRcYWJiBabPdm29nE0-hJaC1pWLmXLGy2vSUCYQAlps1qzrhSsO0uNxIiYjH6qLcpnw9iLDhliAC6PTa/s72-c/7386.png",
+        "published": "2026-07-20T16:44:52.423+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "কলা চাষিদের জন্য চাষাবাদ পদ্ধতি এবং কলা আবাদে উৎপাদন প্রযুক্তি ও কলা- কৌশল প্রয়োগ ব্যবস্থাপনা",
+        "desc": "কলা চাষাবাদ পদ্ধতি ও কৌশল কাঁচকলা একটি গুরুত্বপূর্ণ সবজি। এটি পাকা কলা থেকে সম্পূর্ণ আলাদা। এর বৈজ্ঞানিক নাম সুসা প্যারাডিসিকা। কাঁচকলা অত্যন্ত পুষ্টিকর। পুষ্টিবিজ্ঞানীদের তথ্যম...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_23.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhCsHls5vNv3M7hutBbjbtIvV5QyfZryAvaecg-d5xKmDuwjCxFp9mblz9RgIdo_mlKwmvjWQfNp2ptxTnPiCO6BgW2oGow_0owIOlvoM9gIL96dwdOuxDHW4jQh8pYxn_V-e2azfy0OXRCyCYX6Ur7Ev8SyRq4oZL65pP9AFJSVrHIPdfOtK54YJNN6LAn/s72-c/banana.jpg",
+        "published": "2026-02-23T19:58:00.014+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "আউশ ধান এর একর প্রতি সম্ভাব্য উৎপাদন খরচ বিবরণী",
+        "desc": "আউশ ধান (মোটা, মাঝারি ও চিকন)- এর একর প্রতি সম্ভাব্য উৎপাদন খরচ বিবরণী BRRI 98 আউশ (মোটা) এর একর প্রতি উৎপাদন খরচ (২০২5-26) ফসলের নামঃ আউশ (মোটা) মৌসুমঃ খরিপ-১ ক্রমিক নং উপকরণের...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_13.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjl1QZMykEU8OT6h7K0EvuOEjWnUDHmEtiiHzYSTF7bh_9lMRuYcKy6BEelHeZ9xCaBFi1bs1UerXdMGliPqr4x6pioyOD2Bq6oPKSP4SOdUhbPgtLAT42vbuhuxmpva-jMYT5MaEXq0KsAOporTou1DZaZkYmtQudZV3f67dY_lKJ-wOXt4QGc-rI43DO-/s72-c/download.jpeg",
+        "published": "2026-02-13T17:07:00.006+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বোরো মৌসুমে চাষ উপযোগী ব্রিধান-১০৮ এর জাত বৈশিষ্ট্য ও চাষাবাদ পদ্ধতি",
+        "desc": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) উদ্ভাবিত বোরো ধানের ব্রিধান-১০৮ এর জাত বৈশিষ্ট্য ও চাষাবাদ পদ্ধতি বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) উদ্ভাবিত বোরো ধানের ব্রিধান-১০৮ এর...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_9.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgWlkrO1TWRe9kGG0RIIoHicx4iLQ_EQEWx2L7Mo7_8UGMM4WkuEOJvel6CRrJjt9cjfi4T9mkckRyo82TL5J3SHjKmWNXMr6iG1vZS_lhuNOlAwyjTJJI9wKac66a3qdvJseh3sJSjBuDUDkSVFIVE3eLB7y4PRFXc9M3BCsi_WK5x_0Mw5HWbqCIp1vcS/s72-c/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A6%BF%20%E0%A6%A7%E0%A6%BE%E0%A6%A8%20108.JPG",
+        "published": "2026-02-09T23:15:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ব্রি- ১০৫ ধানের জাত (বোরো ধান) পরিচিতি, বৈশিষ্ট্য ও চাষাবাদ কৌশল এবং ডায়াবেটিক নিরসনে কৃষক ভাইদের জন্য গুরুত্বপূর্ণ পরামর্শ",
+        "desc": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) এর ব্রি ১০৫ ধানের (বোরো ধান) জাত পরিচিতি, বৈশিষ্ট্য ও চাষাবাদ কৌশল এবং ডায়াবেটিক নিরসনে কৃষক ভাইদের জন্য গুরুত্বপূর্ণ পরামর্শ বোরো ধানের জা...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_8.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiQY1iBZzKifgu2JpnPBqNcHG5nUkayxORiBM9SnVE9GD2Eky0-Ueykw4tn3xzqkZe5XlGKA7M2-9IaVVuFP-c1RF_7mikwZCD4_tfJITsvuGZs3sHIyJq_sqpSTwOkbMka-riDKuYFRpgJiAaME7x1erkwUCwTUpkmEtUMr2aXklIj1fA3tBLYo80-X-lc/s72-c/Capture.JPG",
+        "published": "2026-02-08T20:15:00.003+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বাংলাদেশে উদ্ভাবিত কয়েকেটি পেঁয়াজের জাত বৈশিষ্ট ও চাষাবাদ পদ্ধতি",
+        "desc": "বাংলাদেশে উদ্ভাবিত কয়েকেটি পেঁয়াজের জাত বৈশিষ্ট ও চাষাবাদ পদ্ধতি জাত এর নামঃ তাহেরপুরী আঞ্চলিক নামঃ তাহেরপুরী অবমূক্তকারী প্রতিষ্ঠানঃ দেশী জীবনকালঃ ৮৫-৯০দিন দিন উৎপাদন (সেচ সহ)/...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_7.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi4wK50DnFlSgY3xWuPPISkb08EhgsGcUuIRpVbxxEljvUTe9llheSNQyArRyvnh7FBQ86RIJIJ4xDKj3e_fyt9mvM7xBSbeQ5M5h6AwbQKMMs00fzk_S828NoZ2nyjU0lc0lyTgAt7Q7_LV1uKdlAdl_Xue0LxTCzelLQkgaDdKGrPc4eG2-hMgtG_ltbY/s72-c/%E0%A6%A4%E0%A6%BE%E0%A6%B9%E0%A7%87%E0%A6%B0%20%E0%A6%AA%E0%A7%81%E0%A6%B0%E0%A6%BF.jpg",
+        "published": "2026-02-07T21:06:00.002+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বোরো ধান আবাদ কলা-কৌশল ও পদ্ধতি এবং বোরো ধান চাষাবাদে কৃষক ভাইদের করণীয়",
+        "desc": "বোরো ধান আবাদ কলা-কৌশল ও পদ্ধতি এবং বোরো ধান চাষাবাদে কৃষক ভাইদের করণীয় কৃষক পর্যায়ে উফশী বোরো ধানের ফলন হেক্টর প্রতি ৪ থেকে ৮.৫ টন । যথাযথ চাষাবাদ ব্যবস্থাপনা নিশ্চিত করতে পারল...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfmif_PYhT2kbqYqs1E46TrnTHNQ-Wv4nylfhUq-GU1rxZqREj28lmRw_ZhSdBj9FUpXgbU32LfPeIE0witji8q_XmfdOAeHrK-SjZq0WcE_yzkuJHnaZEEkfdtS91xfm2O2_CzqZbl0mkJ0iapBi37xBSF2cLP_5k8ycweGAkEoohYa1l2guVI4N7mkdz/s72-w400-h225-c/%E0%A6%AC%E0%A7%8B%E0%A6%B0%E0%A7%8B%20%E0%A6%A7%E0%A6%BE%E0%A6%A8%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%B0%E0%A6%BE%20%E0%A6%B0%E0%A7%8B%E0%A6%AA%E0%A6%A8.jpeg",
+        "published": "2026-02-05T15:42:00.003+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বোরো ধানের মাঝারি আকারের জাতসমূহের একর প্রতি উৎপাদন খরচ (২০২৫-২৬ অর্থবছর অনুযায়ী)",
+        "desc": "বোরো ধান (মাঝারী চাল) এর একর প্রতি উৎপাদন খরচ (২০২৫-২৬) বোরো ধান বাংলাদেশে আউশ আমন ও বোরো ধান চাষাবাদের ক্ষেত্রে সেচ মৌসুমে আবাদ হয়ে থাকে বোরো ধান। অক্টোবরের মাঝামাঝি থেকে প্রায়...",
+        "link": "https://www.krishokseba.com/2025/12/blog-post.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiLoDIkfP4koLjjlPp5P3hd5OQLGttsxDcl36yQVdHlQU_lOdWb2_r6Nyj5y0BMsp4VJuSvkRwZUmecGyNL_L51ZMqHiDePzwBt9VAtnW85TcOKmlTgqcwYC7ijUof8yraVy3AJW08QqhDrNrw_XHU1v7lkOCA6uUaXJm_px5f4n6HQsHjX-aoHI1iSrFk_/s72-w611-h181-c/images%20(6).jpeg.jpg",
+        "published": "2025-12-16T15:10:00.005+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "rice-varieties": [
+      {
+        "title": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত",
+        "desc": "পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত - কৃষক সেবা পাবনা সদরে জিংকসমৃদ্ধ ‘বিনা ধান-২০’-এর শস্য কর্তন ও মাঠ দিবস অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলাম...",
+        "link": "https://www.krishokseba.com/2026/12/harvesting-and-field-day-for-zinc.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Y3pOrHNSiJnOH70BeNlRf15HEy1ZY_Jb3td_IY2QjLQp6H-K1gyLUeQtAclyuD9iDCpr1bMTD5OtjGrsvgLdCigV1TYEy_hS3EbZNNjt07_kB8vYuhn-HAPyU8HvqEdxtAhOtOcM7_a2wSzTbkr4GE0OVFtxkZKiLCz9t1DTJg4rsRd0TvEcMWMYDRz2/s72-c/WhatsApp%20Image%202026-12-03%20at%203.22.50%20PM.jpeg",
+        "published": "2026-12-03T16:35:33.577+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বোরো মৌসুমে চাষ উপযোগী ব্রিধান-১০৮ এর জাত বৈশিষ্ট্য ও চাষাবাদ পদ্ধতি",
+        "desc": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) উদ্ভাবিত বোরো ধানের ব্রিধান-১০৮ এর জাত বৈশিষ্ট্য ও চাষাবাদ পদ্ধতি বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) উদ্ভাবিত বোরো ধানের ব্রিধান-১০৮ এর...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_9.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgWlkrO1TWRe9kGG0RIIoHicx4iLQ_EQEWx2L7Mo7_8UGMM4WkuEOJvel6CRrJjt9cjfi4T9mkckRyo82TL5J3SHjKmWNXMr6iG1vZS_lhuNOlAwyjTJJI9wKac66a3qdvJseh3sJSjBuDUDkSVFIVE3eLB7y4PRFXc9M3BCsi_WK5x_0Mw5HWbqCIp1vcS/s72-c/%E0%A6%AC%E0%A7%8D%E0%A6%B0%E0%A6%BF%20%E0%A6%A7%E0%A6%BE%E0%A6%A8%20108.JPG",
+        "published": "2026-02-09T23:15:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ব্রি- ১০৫ ধানের জাত (বোরো ধান) পরিচিতি, বৈশিষ্ট্য ও চাষাবাদ কৌশল এবং ডায়াবেটিক নিরসনে কৃষক ভাইদের জন্য গুরুত্বপূর্ণ পরামর্শ",
+        "desc": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি) এর ব্রি ১০৫ ধানের (বোরো ধান) জাত পরিচিতি, বৈশিষ্ট্য ও চাষাবাদ কৌশল এবং ডায়াবেটিক নিরসনে কৃষক ভাইদের জন্য গুরুত্বপূর্ণ পরামর্শ বোরো ধানের জা...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_8.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiQY1iBZzKifgu2JpnPBqNcHG5nUkayxORiBM9SnVE9GD2Eky0-Ueykw4tn3xzqkZe5XlGKA7M2-9IaVVuFP-c1RF_7mikwZCD4_tfJITsvuGZs3sHIyJq_sqpSTwOkbMka-riDKuYFRpgJiAaME7x1erkwUCwTUpkmEtUMr2aXklIj1fA3tBLYo80-X-lc/s72-c/Capture.JPG",
+        "published": "2026-02-08T20:15:00.003+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "বাংলাদেশে উদ্ভাবিত কয়েকেটি পেঁয়াজের জাত বৈশিষ্ট ও চাষাবাদ পদ্ধতি",
+        "desc": "বাংলাদেশে উদ্ভাবিত কয়েকেটি পেঁয়াজের জাত বৈশিষ্ট ও চাষাবাদ পদ্ধতি জাত এর নামঃ তাহেরপুরী আঞ্চলিক নামঃ তাহেরপুরী অবমূক্তকারী প্রতিষ্ঠানঃ দেশী জীবনকালঃ ৮৫-৯০দিন দিন উৎপাদন (সেচ সহ)/...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_7.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi4wK50DnFlSgY3xWuPPISkb08EhgsGcUuIRpVbxxEljvUTe9llheSNQyArRyvnh7FBQ86RIJIJ4xDKj3e_fyt9mvM7xBSbeQ5M5h6AwbQKMMs00fzk_S828NoZ2nyjU0lc0lyTgAt7Q7_LV1uKdlAdl_Xue0LxTCzelLQkgaDdKGrPc4eG2-hMgtG_ltbY/s72-c/%E0%A6%A4%E0%A6%BE%E0%A6%B9%E0%A7%87%E0%A6%B0%20%E0%A6%AA%E0%A7%81%E0%A6%B0%E0%A6%BF.jpg",
+        "published": "2026-02-07T21:06:00.002+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "কলার বিভিন্ন জাতের বৈশিষ্ট্য, উপকারিতা এবং চাষাবাদ পদ্ধতি",
+        "desc": "কৃষক ভাইদের জন্য ফলজাতীয় ফসল কলার বিভিন্ন জাতের বৈশিষ্ট্য, উপকারিতা ও চাষাবাদ পদ্ধতি কাঁচকলা একটি গুরুত্বপূর্ণ সবজি। এটি পাকা কলা থেকে সম্পূর্ণ আলাদা। এর বৈজ্ঞানিক নাম সুসা প্যা...",
+        "link": "https://www.krishokseba.com/2025/06/blog-post_29.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiY4boUKLmRBgDUP5gpg-Dn25ahczc4MgPzQkY1WOzs6CemdnCS5hd000aQ5l3FCnNgEG3Q0NgFjxc2WXO6j57sA4bdComqn_Ka5N6q3kzoh67jH2mDQEuqDTvSVHTxZoeL0wdX9X2LBJrBHVho1dqwzp17Fd_8hjzeceOpdVAgFay9Ukfranf88v9DuNDA/s72-c/Banana%20Cucumber%20Mosaic%20Virus%20Disease.jpeg",
+        "published": "2025-06-29T15:44:00.006+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "pest-id": [],
+    "prescription": [
+      {
+        "title": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা",
+        "desc": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা \"আপনার ফসলের যেকোনো সমস্যায় আজই ভিজিট করুন: এখানে ক্লিক করুন \" ডিজিটাল ফসল ডায...",
+        "link": "https://www.krishokseba.com/2026/05/krishokseba-pesticide-suggestion-page.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEigOziPB36_srOeiQ8y6r1tTSL0MuZVYkKNt3hGo_6SYeW7aADyBF7ca7WbLnhKgNzPbrGV-Q9_vtXzZ49ya4owJ40LmzVGpXSIO09sEqwpAYPrCLfiCKlgTsb_KOOKoTJmzfsfyBCFRcJFtWoqeQMjuwDjoqZ_VWwG3PWEhij7fOH59OuAwFKUeiV_1wWY/s72-c/%E0%A6%9B%E0%A6%AC%E0%A6%BF-%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%95%20%E0%A6%B8%E0%A7%87%E0%A6%AC%E0%A6%BE%20%E0%A6%AA%E0%A7%87%E0%A6%9C.png",
+        "published": "2026-05-16T21:53:40.689+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "কলা চাষিদের জন্য চাষাবাদ পদ্ধতি এবং কলা আবাদে উৎপাদন প্রযুক্তি ও কলা- কৌশল প্রয়োগ ব্যবস্থাপনা",
+        "desc": "কলা চাষাবাদ পদ্ধতি ও কৌশল কাঁচকলা একটি গুরুত্বপূর্ণ সবজি। এটি পাকা কলা থেকে সম্পূর্ণ আলাদা। এর বৈজ্ঞানিক নাম সুসা প্যারাডিসিকা। কাঁচকলা অত্যন্ত পুষ্টিকর। পুষ্টিবিজ্ঞানীদের তথ্যম...",
+        "link": "https://www.krishokseba.com/2026/02/blog-post_23.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhCsHls5vNv3M7hutBbjbtIvV5QyfZryAvaecg-d5xKmDuwjCxFp9mblz9RgIdo_mlKwmvjWQfNp2ptxTnPiCO6BgW2oGow_0owIOlvoM9gIL96dwdOuxDHW4jQh8pYxn_V-e2azfy0OXRCyCYX6Ur7Ev8SyRq4oZL65pP9AFJSVrHIPdfOtK54YJNN6LAn/s72-c/banana.jpg",
+        "published": "2026-02-23T19:58:00.014+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "pest-info": [
+      {
+        "title": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট এর কীটতত্ত্ব বিভাগ ও উদ্ভিদ রোগ তত্ত্ব বিভাগ এর সাফল্য",
+        "desc": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট এর কীটতত্ত্ব বিভাগ ও উদ্ভিদ রোগ তত্ত্ব বিভাগ এর সাফল্য বাংলাদেশ ধান গবেষণা ইনস্টিটিউট এর কীটতত্ত্ব বিভাগ ও উদ্ভিদ রোগ তত্ত্ব বিভাগ এর সাফল্য বাংলা...",
+        "link": "https://www.krishokseba.com/2025/07/blog-post_27.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgLehUWAqJOAZhQXrZF47I9MTtWe6kHv_-IHXvV8NO_zt4t7LEibaGzjAMNXSCmUdbVKHDrsCrU35WJWleRwqltcVeDfi9cJZrfNfuh2LGHQgyoLnWaEOrwLUnhrDcwkOZZ1VU0uDNspdtwT0Xu3gXo6PKnks3nY7WIWQwxLnEpUnba2khZ6TacdtOthJ0w/s72-c/download.jpeg",
+        "published": "2025-07-27T20:48:00.002+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "pesticide": [
+      {
+        "title": "সিরাজগঞ্জে বালাইনাশকের মান নিয়ন্ত্রণ ও নিরাপদ ব্যবহারে ভিজিলেন্স কমিটির সভা অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে বালাইনাশকের মান নিয়ন্ত্রণ ও নিরাপদ ব্যবহারে ভিজিলেন্স কমিটির সভা অনুষ্ঠিত ১ ও ২. প্রধান অতিথি হিসেবে উপস্থিত আছেন কৃষিবিদ এ, কে, এম, মনজুরে মাওলা, উপপরিচালক, কৃষি সম্...",
+        "link": "https://www.krishokseba.com/2026/09/a-meeting-of-vigilance-committee-on.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjdRvCRN1cZ9mMYyFK6qLEgtMJCO00ax3xBoknLkBtOoiCf4JZjMUa9yJi1QVO78ftd5TEkjKOpEngq9vWwjQnBGP-Im9eO61epWYrxC4LmjuVewOJzCUdPlW6kXmF07TPfkSup6Ynfjrgo065fTFTJYk9WeGW2oCDL_dgDaxblJxZ1L_BQDxKu3OHRZb1b/s72-c/WhatsApp%20Image%202026-09-29%20at%206.28.25%20PM.jpeg",
+        "published": "2026-09-23T23:50:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা",
+        "desc": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা \"আপনার ফসলের যেকোনো সমস্যায় আজই ভিজিট করুন: এখানে ক্লিক করুন \" ডিজিটাল ফসল ডায...",
+        "link": "https://www.krishokseba.com/2026/05/krishokseba-pesticide-suggestion-page.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEigOziPB36_srOeiQ8y6r1tTSL0MuZVYkKNt3hGo_6SYeW7aADyBF7ca7WbLnhKgNzPbrGV-Q9_vtXzZ49ya4owJ40LmzVGpXSIO09sEqwpAYPrCLfiCKlgTsb_KOOKoTJmzfsfyBCFRcJFtWoqeQMjuwDjoqZ_VWwG3PWEhij7fOH59OuAwFKUeiV_1wWY/s72-c/%E0%A6%9B%E0%A6%AC%E0%A6%BF-%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%95%20%E0%A6%B8%E0%A7%87%E0%A6%AC%E0%A6%BE%20%E0%A6%AA%E0%A7%87%E0%A6%9C.png",
+        "published": "2026-05-16T21:53:40.689+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "group-info": [],
+    "company-info": [],
+    "fertilizer-info": [],
+    "fertilizer-rec": [],
+    "seed-rate": [
+      {
+        "title": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত",
+        "desc": "পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং কৃষকদের মাঝে বিনামূল্যে বীজ ও সার বিতরণ অনুষ্ঠিত - কৃষক সেবা পাবনায় গমের নতুন জাত প্রদর্শনীর ওপর প্রশিক্ষণ প্রদান এবং...",
+        "link": "https://www.krishokseba.com/2026/11/training-on-demonstration-of-new-wheat.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhp3h0iZgIazW1dGjN-Y6ubdJNzUNI7vbdR4gyrRb76gWckKEzcxa-g_KCK0jBYh2gK9G3ttvBEptAeD9kS611ma3xQpr3tzugwW_98sCJyfzHUWXa2Br17D5JkCELUgi5mi-jWd1J6dTsc6uBqCiyIPsrCT4yJImQgEY_KDx1FlNh5fdpVR4mhXLJ1NgmF/s72-c/WhatsApp%20Image%202026-11-26%20at%203.46.57%20PM.jpeg",
+        "published": "2026-11-26T21:33:31.204+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন",
+        "desc": "পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন পাবনা সদরে ১৩ হাজার ৫০০ কৃষকের মাঝে বিনামূল্যে ফসলের বীজ ও সার বিতরণের উদ্বোধন সংবাদ সংগ্রহে: মোঃ...",
+        "link": "https://www.krishokseba.com/2026/11/inauguration-of-distribution-of-free.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjxjl8ppvchKW_tSIRxzgPyDAK9ZZWwi2H0kPpCfemVaIMejwhTppnuX0jhrEB-G2vXnIId6LrvG0rh4wcBLwnRMWohc-CTrMBiNftZN8QiBPeVGrh9RJcauxi1ZViCSa1b6lq5i5Gzvnb2kCkvc1qFzuG-hmEYnApeLMBMMphnSQUSXuGhYkQaXlKFkzqX/s72-c/WhatsApp%20Image%202026-11-18%20at%203.58.34%20PM.jpeg",
+        "published": "2026-11-18T19:10:34.628+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "পাবনা সদরে কৃষকদের মাঝে বিনামূল্যে ফসলের বীজ, সার ও চেক বিতরণ উদ্বোধন করলেন সংসদ সদস্য",
+        "desc": "পাবনা সদরে কৃষকদের মাঝে বিনামূল্যে ফসলের বীজ, সার ও চেক বিতরণ উদ্বোধন করলেন সংসদ সদস্য প্রণোদনা বিতরণ করছেন পাবনা-৫ (সদর) আসনের সংসদ সদস্য প্রণোদনা বিতরণ করছেন পাবনা-৫ (সদর) আসন...",
+        "link": "https://www.krishokseba.com/2026/08/mp-inaugurates-distribution-of-free.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjINik8BOgoJJUsvQnh_etwoU4wMmnAQswYpMp5WddUmzo9g_rDfVXji0Jb-rV1kVweH1RB7ni2LFD3Za-fcl2GOf8vPTre8YsIUSlORGAjFYqn-0qVrCgbl_pwVp6Kw0FdbLMjQ0RmLbqbl4jAk0ZU-SWqI4byZmlQ5Vr6475B4UwkCLVznyvK5Z0FQ1E7/s72-w800-h475-c/WhatsApp%20Image%202026-08-26%20at%206.21.01%20PM.jpeg",
+        "published": "2026-08-26T14:37:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      },
+      {
+        "title": "ধানের আদর্শ বীজতলা তৈরী পদ্ধতি, ভাল বীজের বৈশিষ্ঠ্য ও বীজ শোধন পদ্ধতি বিষয়ক তথ্য",
+        "desc": "ধানের আদর্শ বীজতলা তৈরী পদ্ধতি, কৃষক ভাইদের জন্য ভাল বীজের বৈশিষ্ঠ্য ও বীজ শোধন পদ্ধতি বিষয়ক তথ্য ধানের বীজতলা জমির একটি অংশ যেখানে বীজ বপন করে চারা তৈরি করা হয়। চারাগাছ রোপণের...",
+        "link": "https://www.krishokseba.com/2025/06/blog-post_26.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGxOXqTHXCHjqtizUycWDjdTGrI4dkJ__ZWfvB5lvW9Sn6kNkZvchxR6nIVraCG7yBhSMuWhC_gLMBOzx2ItWkqGruYE8w6JAf081N6BZHWMvYcW5EA8HqQT8-maoCHLjBWcEd-fZSRYax3MoyS5hNQN-7zKpLaok_Yc1QwKopP-1qdwb1mJMadGXbXWAe/s72-w640-h358-c/images.jpeg",
+        "published": "2025-06-26T16:08:00.000+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "diploma": [],
+    "portal": [
+      {
+        "title": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি",
+        "desc": "ভূমি উন্নয়ন কর অনলাইন পোর্টাল: অযৌক্তিক আবেদন বাতিল রোধে ডিজিটাল অডিট ও অটোমেশন চালুর জোরালো দাবি গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের ভূমি সেবা ডিজিটাইজেশনের অন্যতম বড় অর্জন হলো অ...",
+        "link": "https://www.krishokseba.com/2026/11/policy-and-institutional-proposals-for.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgNQxVN5HAAuFROeyGXwTlp2A87q3sEHCsot0Uq6xEtjshIRHdFqZCv4AD6zyI4cNP8XXqa1T3X5U-RCT0Q9LmIfm5mJBKz0PWigLn8IdgAwsglGtuURohdWwXjKkom5oLuU__XSxCGaHMgDtCg2fGL3GTdSl4hMfqucEQn9blcMDHu-NDAAxYJmy2Nk7j7/s72-c/Gemini_Generated_Image_rgjvu2rgjvu2rgjv.jfif",
+        "published": "2026-11-03T23:01:18.482+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "kids": [
+      {
+        "title": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত",
+        "desc": "সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত - কৃষক সেবা সিরাজগঞ্জে শিশুদের নিরাপদ খাদ্য ও পুষ্টি সচেতনতায় আলোচনা সভা অনুষ্ঠিত সংবাদ সংগ্রহে: মোঃ গোলা...",
+        "link": "https://www.krishokseba.com/2026/11/discussion-meeting-held-in-sirajganj-on.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiVpEcxqWwCG4z4htGiIMUjz6orkO-deJDePKHQ041ELjqGCOrG-x0czbDJB4NDfqtP1buTpslOz7zo8z5RTB75F2WeW9v1IT86FamY5tciFLwu5b-HgDk50WVG0-xmu-zV9xDsopRo2U7N6x1DEwVzSfDVnbH3feWT6RsMkz9Wf-RXEhDsLBSfISRRTChm/s72-c/WhatsApp%20Image%202026-11-22%20at%206.34.06%20PM.jpeg",
+        "published": "2026-11-22T21:12:26.562+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ],
+    "others": [
+      {
+        "title": "আষাঢ় মাসে কৃষক ভাইদের করণীয়",
+        "desc": "আষাঢ় মাসে কৃষক ভাইদের করণীয় নববর্ষার শীতল স্পর্শে ধরণীকে শান্ত, শীতল ও শুদ্ধ করতে বর্ষা আসে আমাদের মাঝে। খাল-বিল, নদী-নালা, পুকুর, ডোবা ভরে ওঠে নতুন জোয়ারে। গাছপালা ধুয়ে মুছ...",
+        "link": "https://www.krishokseba.com/2026/07/things-to-do-for-farmers-in-month-of.html",
+        "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjaPLEiCq80meeR6jGIhsGuDWUshE9-NdfegMivAfXMTGeJdCDVIE118do9vYwaOWnTBBwewiDYQNdw5JSQMqaDFqI5VIIJOFip-KZrtClTLWWcpHml3EYTHKwROSq5aVbvXbQsXgpcpgZpVu5UAQVkvKI3u7-S-OuozxUFwa5JASZs6xUTCNy4v_IOx_Uc/s72-c/5555.png",
+        "published": "2026-07-12T16:41:15.328+06:00",
+        "cta": "বিস্তারিত পড়ুন"
+      }
+    ]
+  },
+  "menuLinks": {
+    "popular": "https://www.krishokseba.com/",
+    "weather": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF%20%E0%A6%86%E0%A6%AC%E0%A6%B9%E0%A6%BE%E0%A6%93%E0%A7%9F%E0%A6%BE",
+    "farming": "https://www.krishokseba.com/search/label/%E0%A6%9A%E0%A6%BE%E0%A6%B7%E0%A6%BE%E0%A6%AC%E0%A6%BE%E0%A6%A6%20%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%AC%E0%A6%B8%E0%A7%8D%E0%A6%A5%E0%A6%BE%E0%A6%AA%E0%A6%A8%E0%A6%BE",
+    "rice-varieties": "https://www.krishokseba.com/search/label/%E0%A6%A7%E0%A6%BE%E0%A6%A8%E0%A7%87%E0%A6%B0%20%E0%A6%9C%E0%A6%BE%E0%A6%A4",
+    "pest-id": "https://www.krishokseba.com/search/label/%E0%A6%AC%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%87%20%E0%A6%B6%E0%A6%A8%E0%A6%BE%E0%A6%95%E0%A7%8D%E0%A6%A4%E0%A6%95%E0%A6%B0%E0%A6%A3",
+    "prescription": "https://www.krishokseba.com/p/pesticide-suggestion-for-farmers.html",
+    "pest-info": "https://www.krishokseba.com/search/label/%E0%A6%AC%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%87%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%9A%E0%A6%BF%E0%A6%A4%E0%A6%BF",
+    "pesticide": "https://www.krishokseba.com/search/label/%E0%A6%AC%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%A8%E0%A6%BE%E0%A6%B6%E0%A6%95%20%E0%A6%B8%E0%A7%87%E0%A6%AC%E0%A6%BE",
+    "group-info": "https://www.krishokseba.com/search/label/%E0%A6%97%E0%A7%8D%E0%A6%B0%E0%A7%81%E0%A6%AA%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%9A%E0%A6%BF%E0%A6%A4%E0%A6%BF",
+    "company-info": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%8B%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%BE%E0%A6%A8%E0%A7%80%20%E0%A6%AA%E0%A6%B0%E0%A6%BF%E0%A6%9A%E0%A6%BF%E0%A6%A4%E0%A6%BF",
+    "fertilizer-info": "https://www.krishokseba.com/search/label/%E0%A6%B8%E0%A6%BE%E0%A6%B0%20%E0%A6%93%20%E0%A6%85%E0%A6%A8%E0%A7%81%E0%A6%96%E0%A6%BE%E0%A6%A6%E0%A7%8D%E0%A6%AF",
+    "fertilizer-rec": "https://www.krishokseba.com/search/label/%E0%A6%B8%E0%A6%BE%E0%A6%B0%20%E0%A6%B8%E0%A7%81%E0%A6%AA%E0%A6%BE%E0%A6%B0%E0%A6%BF%E0%A6%B6",
+    "seed-rate": "",
+    "dose": "",
+    "unit-converter": "",
+    "calculator": "",
+    "diploma": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF%20%E0%A6%A1%E0%A6%BF%E0%A6%AA%E0%A7%8D%E0%A6%B2%E0%A7%8B%E0%A6%AE%E0%A6%BE",
+    "portal": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF%E0%A6%AC%E0%A6%BF%E0%A6%A6%20%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B2",
+    "kids": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A6%BF%E0%A6%A1%E0%A6%B8",
+    "agri-market": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF%20%E0%A6%AC%E0%A6%BE%E0%A6%9C%E0%A6%BE%E0%A6%B0",
+    "farmer-register": "https://www.krishokseba.com/search/label/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%95%20%E0%A6%B0%E0%A7%87%E0%A6%9C%E0%A6%BF%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A6%BE%E0%A6%B0",
+    "production-cost": "https://www.krishokseba.com/search/label/%E0%A6%AB%E0%A6%B8%E0%A6%B2%E0%A7%87%E0%A6%B0%20%E0%A6%89%E0%A7%8E%E0%A6%AA%E0%A6%BE%E0%A6%A6%E0%A6%A8%20%E0%A6%96%E0%A6%B0%E0%A6%9A",
+    "business-mgmt": "https://www.krishokseba.com/search/label/%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%AC%E0%A6%B8%E0%A6%BE%E0%A7%9F%20%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%AC%E0%A6%B8%E0%A7%8D%E0%A6%A5%E0%A6%BE%E0%A6%AA%E0%A6%A8%E0%A6%BE",
+    "others": "https://www.krishokseba.com/search/label/%E0%A6%85%E0%A6%A8%E0%A7%8D%E0%A6%AF%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%AF"
+  },
+  "saved": [
+    {
+      "title": "ব্লগার সিঙ্ক সক্রিয়",
+      "desc": "সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।",
+      "link": "https://www.krishokseba.com/",
+      "image": "https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150",
+      "published": "2026-12-27T21:38:36.174Z",
+      "cta": "মূল সাইট খুলুন"
+    },
+    {
+      "title": "অফলাইন ক্যাশ অবস্থা",
+      "desc": "Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।",
+      "link": "./manifest.json",
+      "image": "https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150",
+      "published": "2026-12-27T21:38:36.174Z",
+      "cta": "Manifest দেখুন"
+    }
+  ]
+}
