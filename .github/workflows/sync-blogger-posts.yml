@@ -15,13 +15,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Fetch Blogger feed and build posts.json
+      - name: Fetch Blogger feed and build posts.json + sync layout.json
         run: |
           node - <<'EOF'
           const fs = require('fs');
 
-          const FEED_URL = 'https://www.krishokseba.com/feeds/posts/default?alt=json&max-results=50';
+          const FEED_URL = 'https://www.krishokseba.com/feeds/posts/default?alt=json&max-results=60';
           const SITE_URL = 'https://www.krishokseba.com/';
+          const DEFAULT_THUMB =
+            'https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150';
+
+          const SKIP_AUTO_LINK = new Set(['dose', 'unit-converter', 'calculator', 'seed-rate']);
 
           const SECTION_RULES = [
             { key: 'popular', re: /জনপ্রিয়|সাম্প্রতিক|প্রতিবেদন|খবর/i },
@@ -59,6 +63,22 @@ jobs:
               .trim();
           }
 
+          function extractImage(entry, rawHtml = '') {
+            const mediaThumb = entry && entry['media$thumbnail'] && entry['media$thumbnail'].url;
+            if (mediaThumb) return mediaThumb;
+            const match = String(rawHtml).match(/<img[^>]+src=["']([^"']+)["']/i);
+            return (match && match[1]) || DEFAULT_THUMB;
+          }
+
+          function readJsonSafe(filePath, fallback) {
+            try {
+              if (!fs.existsSync(filePath)) return fallback;
+              return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            } catch (_) {
+              return fallback;
+            }
+          }
+
           async function run() {
             const res = await fetch(FEED_URL);
             if (!res.ok) {
@@ -68,24 +88,28 @@ jobs:
             const data = await res.json();
             const entries = (data.feed && data.feed.entry) || [];
 
-            const mapped = entries.map((entry) => {
-              const title = stripHtml((entry.title && entry.title.$t) || 'কৃষি পরামর্শ') || 'কৃষি পরামর্শ';
-              const rawContent =
-                (entry.content && entry.content.$t) ||
-                (entry.summary && entry.summary.$t) ||
-                '';
-              const cleanText = stripHtml(rawContent);
-              const desc =
-                cleanText.length > 180
-                  ? `${cleanText.slice(0, 177).trim()}...`
-                  : cleanText || 'বিস্তারিত তথ্য মূল সাইটে দেখুন।';
+            const mapped = entries
+              .map((entry) => {
+                const title = stripHtml((entry.title && entry.title.$t) || 'কৃষি পরামর্শ') || 'কৃষি পরামর্শ';
+                const rawContent =
+                  (entry.content && entry.content.$t) ||
+                  (entry.summary && entry.summary.$t) ||
+                  '';
+                const cleanText = stripHtml(rawContent);
+                const desc =
+                  cleanText.length > 180
+                    ? `${cleanText.slice(0, 177).trim()}...`
+                    : cleanText || 'বিস্তারিত তথ্য মূল সাইটে দেখুন।';
 
-              const altLink = (entry.link || []).find((l) => l.rel === 'alternate');
-              const link = (altLink && altLink.href) || SITE_URL;
-              const labels = (entry.category || []).map((c) => c.term || '');
+                const altLink = (entry.link || []).find((l) => l.rel === 'alternate');
+                const link = (altLink && altLink.href) || SITE_URL;
+                const labels = (entry.category || []).map((c) => c.term || '');
+                const published = (entry.published && entry.published.$t) || '';
+                const image = extractImage(entry, rawContent);
 
-              return { title, desc, link, cta: 'বিস্তারিত পড়ুন', labels };
-            });
+                return { title, desc, link, image, published, cta: 'বিস্তারিত পড়ুন', labels };
+              })
+              .sort((a, b) => (Date.parse(b.published) || 0) - (Date.parse(a.published) || 0));
 
             const sections = {};
             for (const rule of SECTION_RULES) {
@@ -93,19 +117,29 @@ jobs:
             }
             sections.others = [];
 
+            const existingLayout = readJsonSafe('layout.json', { origin: SITE_URL, menuLinks: {} });
+            const menuLinks = { ...(existingLayout.menuLinks || {}) };
+            const prevLinksJson = JSON.stringify(menuLinks);
+
             for (const item of mapped) {
               const haystack = `${item.labels.join(' ')} ${item.title}`;
               let matched = false;
               for (const rule of SECTION_RULES) {
                 if (rule.re.test(haystack)) {
                   const { labels, ...rest } = item;
-                  if (sections[rule.key].length < 10) {
+                  if (sections[rule.key].length < 20) {
                     sections[rule.key].push(rest);
+                  }
+                  if (!SKIP_AUTO_LINK.has(rule.key) && !menuLinks[rule.key]) {
+                    const matchedLabel = item.labels.find((l) => rule.re.test(l));
+                    if (matchedLabel) {
+                      menuLinks[rule.key] = `${SITE_URL}search/label/${encodeURIComponent(matchedLabel.trim())}`;
+                    }
                   }
                   matched = true;
                 }
               }
-              if (!matched && sections.others.length < 10) {
+              if (!matched && sections.others.length < 20) {
                 const { labels, ...rest } = item;
                 sections.others.push(rest);
               }
@@ -117,27 +151,49 @@ jobs:
               )
             );
 
+            const existingPosts = readJsonSafe('posts.json', {});
             const output = {
-              home: mapped.slice(0, 8).map(({ labels, ...rest }) => rest),
-              crops: (cropsItems.length ? cropsItems : mapped).slice(0, 8).map(({ labels, ...rest }) => rest),
+              updatedAt: new Date().toISOString(),
+              home: mapped.slice(0, 20).map(({ labels, ...rest }) => rest),
+              crops: (cropsItems.length ? cropsItems : mapped)
+                .slice(0, 20)
+                .map(({ labels, ...rest }) => rest),
               sections,
-              saved: [
-                {
-                  title: 'ব্লগার সিঙ্ক সক্রিয়',
-                  desc: 'সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।',
-                  link: SITE_URL,
-                  cta: 'মূল সাইট খুলুন'
-                },
-                {
-                  title: 'অফলাইন ক্যাশ অবস্থা',
-                  desc: 'Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।',
-                  link: './manifest.json',
-                  cta: 'Manifest দেখুন'
-                }
-              ]
+              menuLinks,
+              saved:
+                Array.isArray(existingPosts.saved) && existingPosts.saved.length
+                  ? existingPosts.saved
+                  : [
+                      {
+                        title: 'ব্লগার সিঙ্ক সক্রিয়',
+                        desc: 'সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।',
+                        link: SITE_URL,
+                        image: DEFAULT_THUMB,
+                        published: new Date().toISOString(),
+                        cta: 'মূল সাইট খুলুন'
+                      },
+                      {
+                        title: 'অফলাইন ক্যাশ অবস্থা',
+                        desc: 'Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।',
+                        link: './manifest.json',
+                        image: DEFAULT_THUMB,
+                        published: new Date().toISOString(),
+                        cta: 'Manifest দেখুন'
+                      }
+                    ]
             };
 
             fs.writeFileSync('posts.json', JSON.stringify(output, null, 2) + '\n', 'utf8');
+
+            const nextLayout = {
+              updatedAt:
+                JSON.stringify(menuLinks) !== prevLinksJson
+                  ? new Date().toISOString()
+                  : existingLayout.updatedAt || new Date().toISOString(),
+              origin: SITE_URL,
+              menuLinks
+            };
+            fs.writeFileSync('layout.json', JSON.stringify(nextLayout, null, 2) + '\n', 'utf8');
           }
 
           run().catch((err) => {
@@ -146,14 +202,14 @@ jobs:
           });
           EOF
 
-      - name: Commit and push if posts.json changed
+      - name: Commit and push if posts.json or layout.json changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add posts.json
+          git add posts.json layout.json
           if git diff --staged --quiet; then
-            echo "No changes in posts.json"
+            echo "No changes in posts.json or layout.json"
           else
-            git commit -m "chore: sync posts.json from Blogger feed"
+            git commit -m "chore: sync posts.json and layout.json from Blogger feed"
             git push
           fi
