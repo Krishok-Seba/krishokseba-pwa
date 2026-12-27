@@ -1,9 +1,10 @@
-const CACHE_NAME = 'krishok-seba-v7';
+const CACHE_NAME = 'krishok-seba-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './posts.json'
+  './posts.json',
+  './layout.json'
 ];
 
 self.addEventListener('install', (event) => {
