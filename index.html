@@ -21,15 +21,48 @@
       --primary: #1f6f3b;
       --primary-dark: #144d28;
       --accent: #e8f5e9;
-      --bg: #f3f6f4;
+      --bg: #f4f7f5;
       --card: #ffffff;
-      --text: #111827;
-      --muted: #4b5563;
-      --border: #e5e7eb;
+      --text: #0b1320;
+      --muted: #273444;
+      --border: #d7e0da;
       --warn-bg: #fef3c7;
-      --warn-text: #92400e;
+      --warn-text: #7c2d12;
       --font-bn: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
     }
+    body[data-theme="golden"] {
+      --primary: #9a5b00;
+      --primary-dark: #6b3d00;
+      --accent: #fff7e0;
+      --bg: #fbf8f1;
+      --card: #ffffff;
+      --text: #18130a;
+      --muted: #3f331d;
+      --border: #e8dcc2;
+    }
+    body[data-theme="tea"] {
+      --primary: #0f6b5b;
+      --primary-dark: #09463c;
+      --accent: #e3f6f2;
+      --bg: #f1f8f6;
+      --card: #ffffff;
+      --text: #091b18;
+      --muted: #23423c;
+      --border: #cde3de;
+    }
+    body[data-theme="night-agro"] {
+      --primary: #22c55e;
+      --primary-dark: #15803d;
+      --accent: #132a1d;
+      --bg: #0b120e;
+      --card: #121c16;
+      --text: #f3f7f4;
+      --muted: #cbd5e1;
+      --border: #26382d;
+      --warn-bg: #3b2a08;
+      --warn-text: #fde68a;
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -40,21 +73,22 @@
       text-rendering: optimizeLegibility;
     }
     body {
-      padding-bottom: 78px;
-      font-size: 15px;
+      padding-bottom: 84px;
+      font-size: 15.5px;
       line-height: 1.65;
+      font-weight: 500;
     }
     button, input, select, textarea, a { font-family: inherit; }
 
-    /* ফ্রিজ/স্টিকি হেডার: বামে ড্রয়ার + লোগো + কৃষক সেবা, ডানে স্ট্যাটাস আইকন + রিফ্রেশ */
+    /* ফ্রিজ/স্টিকি হেডার */
     header.ks-header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: linear-gradient(135deg, #144d28 0%, #1f6f3b 65%, #2a8a4b 100%);
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
       color: #fff;
-      padding: 12px 14px;
-      box-shadow: 0 4px 14px rgba(20, 77, 40, 0.22);
+      padding: 11px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
     }
     .ks-header-top {
       max-width: 920px;
@@ -64,313 +98,171 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .ks-header-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-    .ks-brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .ks-header-left { display: flex; align-items: center; gap: 9px; }
+    .ks-brand { display: flex; align-items: center; gap: 8px; }
     .ks-logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: 10px; object-fit: cover;
+      background: #fff; border: 1px solid rgba(255,255,255,0.4); flex-shrink: 0;
     }
-    .ks-brand h1 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-      line-height: 1.15;
+    .ks-brand h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.15; }
+    .ks-brand-sub { display: block; font-size: 12px; font-weight: 600; opacity: 0.96; line-height: 1.2; }
+    .ks-header-actions { display: flex; align-items: center; gap: 7px; }
+    .ks-icon-pill, .ks-icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.32);
+      background: rgba(255,255,255,0.18); color: #fff; font-size: 16px; cursor: pointer;
     }
-    .ks-brand-sub {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 500;
-      opacity: 0.92;
-      line-height: 1.2;
-    }
-    .ks-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .ks-icon-pill,
-    .ks-icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .ks-icon-pill.offline {
-      background: rgba(245, 158, 11, 0.3);
-      border-color: rgba(254, 243, 199, 0.8);
-    }
+    .ks-icon-pill.offline { background: rgba(245, 158, 11, 0.35); border-color: #fde68a; }
     .ks-header-meta {
-      max-width: 920px;
-      margin: 8px auto 0;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.18);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 12px;
-      font-size: 12.5px;
+      max-width: 920px; margin: 8px auto 0; padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px 12px; font-size: 12.5px; font-weight: 600;
     }
-    .ks-clock-badge {
-      background: rgba(0, 0, 0, 0.22);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-    .spin {
-      animation: ks-spin 0.7s linear infinite;
-    }
-    @keyframes ks-spin {
-      to { transform: rotate(360deg); }
-    }
+    .ks-clock-badge { background: rgba(0,0,0,0.26); padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+    .spin { animation: ks-spin 0.7s linear infinite; }
+    @keyframes ks-spin { to { transform: rotate(360deg); } }
 
     #offline-banner {
-      display: none;
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      padding: 9px 14px;
-      font-size: 13px;
-      border-bottom: 1px solid #f59e0b;
-      text-align: center;
+      display: none; background: var(--warn-bg); color: var(--warn-text);
+      padding: 9px 14px; font-size: 13px; font-weight: 700;
+      border-bottom: 1px solid #f59e0b; text-align: center;
     }
 
-    main {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 14px;
-    }
+    main { max-width: 920px; margin: 0 auto; padding: 14px; }
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
+    .toolbar-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .search-box { display: flex; gap: 8px; flex: 1 1 260px; }
     .search-box input {
-      flex: 1;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 14px;
+      flex: 1; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14.5px; font-weight: 600;
     }
+    .theme-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .theme-chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .theme-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* ২৪টি প্রধান মেনু গ্রিড */
+    /* ২৪টি প্রধান মেনু গ্রিড (ক্রমিক নং ছাড়া, বোল্ড) */
     .section-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 4px 0 10px;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--primary-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 4px 0 10px; font-size: 15px; font-weight: 700; color: var(--text);
     }
     .menu-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 9px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px; margin-bottom: 16px;
     }
-    @media (max-width: 640px) {
-      .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
+    @media (max-width: 640px) { .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .menu-tile {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 4px;
-      cursor: pointer;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 6px; display: flex; flex-direction: column; align-items: center;
+      text-align: center; gap: 5px; cursor: pointer; color: var(--text); font-weight: 700;
       transition: border-color 0.15s, transform 0.15s, background 0.15s;
     }
-    .menu-tile:hover { transform: translateY(-1px); }
-    .menu-tile.active {
-      background: var(--accent);
-      border-color: var(--primary);
-      color: var(--primary-dark);
-      font-weight: 700;
-    }
-    .menu-serial {
-      font-size: 10.5px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .menu-icon { font-size: 20px; line-height: 1.1; }
-    .menu-label { font-size: 12px; line-height: 1.3; }
+    .menu-tile:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .menu-tile.active { background: var(--accent); border-color: var(--primary); color: var(--primary); }
+    .menu-icon { font-size: 21px; line-height: 1.1; }
+    .menu-label { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+    .menu-link-badge { font-size: 10.5px; font-weight: 700; opacity: 0.8; }
 
-    /* কার্ড ও টুল প্যানেল */
+    /* কার্ড ও মিডিয়া */
     .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 15px;
-      margin-bottom: 12px;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      background: var(--card); border-radius: 12px; padding: 15px;
+      margin-bottom: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 17px;
-      line-height: 1.45;
-      color: var(--primary-dark);
+    .post-meta-top {
+      font-size: 12px; font-weight: 700; color: var(--primary);
+      margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px;
     }
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.65;
+    .post-layout {
+      display: grid; grid-template-columns: 118px 1fr; gap: 12px; align-items: start;
     }
-    .card-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+    @media (max-width: 540px) { .post-layout { grid-template-columns: 1fr; } }
+    .post-thumb {
+      width: 100%; height: 92px; object-fit: cover; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--accent);
     }
+    .card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--text); }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; font-weight: 500; line-height: 1.65; }
+
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
     .btn {
-      display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--primary); color: #fff; text-decoration: none;
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      border: none; cursor: pointer;
     }
-    .btn-outline {
-      background: #fff;
-      color: var(--primary-dark);
-      border: 1px solid #cbd5e1;
+    .btn-outline { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+    /* শেয়ার ব্র্যান্ড আইকন বার */
+    .share-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .share-btn {
+      width: 32px; height: 32px; border-radius: 8px; border: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
     }
-    .tool-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+    .share-fb { background: #1877f2; }
+    .share-x { background: #111827; }
+    .share-wa { background: #25d366; }
+    .share-quora { background: #b92b27; }
+    .share-tg { background: #229ed9; }
+    .share-imo { background: #0088ff; }
+    .share-copy { background: #475569; }
+
+    .pager-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+      margin: 14px 0 6px;
     }
-    .tool-grid label {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 13px;
-      font-weight: 600;
-    }
+
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+    .tool-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
     .tool-grid input, .tool-grid select {
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      font-size: 14px;
-      background: #fff;
+      padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 14px; font-weight: 600; background: var(--card); color: var(--text);
     }
     .result-box {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--accent);
-      color: var(--primary-dark);
-      font-size: 14px;
-      font-weight: 600;
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: var(--accent); color: var(--text); font-size: 14px; font-weight: 700;
     }
     .safety-note {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      font-size: 12.5px;
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: var(--warn-bg); color: var(--warn-text); font-size: 12.5px; font-weight: 700;
     }
 
-    /* বাম ড্রয়ার মেনু */
-    .drawer-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.4);
-      z-index: 40;
-    }
+    /* ড্রয়ার ও বটম নেভিগেশন */
+    .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40; }
     .drawer-backdrop.open { display: block; }
     .drawer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 285px;
-      background: #fff;
-      z-index: 50;
-      padding: 16px;
-      overflow-y: auto;
-      transform: translateX(-100%);
-      transition: transform 0.2s ease;
+      position: fixed; top: 0; left: 0; bottom: 0; width: 285px; background: var(--card);
+      color: var(--text); z-index: 50; padding: 16px; overflow-y: auto;
+      transform: translateX(-100%); transition: transform 0.2s ease;
     }
     .drawer.open { transform: translateX(0); }
-    .drawer h3 { margin: 0 0 12px; color: var(--primary-dark); }
+    .drawer h3 { margin: 0 0 12px; color: var(--primary); font-weight: 700; }
     .drawer-item {
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      padding: 9px 10px;
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      gap: 8px;
-      align-items: center;
+      width: 100%; text-align: left; background: none; border: none; color: var(--text);
+      padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; gap: 8px; align-items: center;
     }
     .drawer-item:hover { background: var(--accent); }
 
-    /* বটম নেভিগেশন */
     nav.bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 25;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 7px 0;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 7px 0;
     }
     nav.bottom-nav button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 13px;
-      padding: 6px 10px;
-      cursor: pointer;
+      background: none; border: none; color: var(--muted);
+      font-size: 13px; font-weight: 700; padding: 6px 10px; cursor: pointer;
     }
-    nav.bottom-nav button.active {
-      color: var(--primary);
-      font-weight: 700;
-    }
+    nav.bottom-nav button.active { color: var(--primary); }
   </style>
 </head>
-<body>
+<body data-theme="forest">
   <header class="ks-header">
     <div class="ks-header-top">
       <div class="ks-header-left">
@@ -411,19 +303,22 @@
   </aside>
 
   <main>
-    <div class="search-box">
-      <input
-        type="search"
-        id="search-input"
-        placeholder="বালাইনাশক, গ্রুপ, রোগ বা ফসল খুঁজুন..."
-        aria-label="খুঁজুন"
-      />
-      <button type="button" class="btn" id="reset-btn">সব</button>
+    <div class="toolbar-row">
+      <div class="search-box">
+        <input type="search" id="search-input" placeholder="বালাইনাশক, গ্রুপ, রোগ বা ফসল খুঁজুন..." aria-label="খুঁজুন" />
+        <button type="button" class="btn" id="reset-btn">সব</button>
+      </div>
+      <div class="theme-bar" role="group" aria-label="কৃষি থিম">
+        <button type="button" class="theme-chip active" data-theme="forest">🌾 সবুজ ধান</button>
+        <button type="button" class="theme-chip" data-theme="golden">🌻 সোনালি গম</button>
+        <button type="button" class="theme-chip" data-theme="tea">🍃 চা-বাগান</button>
+        <button type="button" class="theme-chip" data-theme="night-agro">🌙 রাতের কৃষি</button>
+      </div>
     </div>
 
     <div class="section-heading">
       <span>প্রধান ফিচার মেনু (২৪টি)</span>
-      <span id="active-menu-label" style="font-size:12.5px; color:var(--muted);">০। জনপ্রিয় তথ্য</span>
+      <span id="active-menu-label">জনপ্রিয় তথ্য</span>
     </div>
     <section class="menu-grid" id="menu-grid" aria-label="২৪টি প্রধান মেনু"></section>
 
@@ -440,43 +335,45 @@
 
   <script>
     const BLOGGER_ORIGIN = 'https://www.krishokseba.com';
+    const DEFAULT_THUMB = 'https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150';
+    const PAGE_SIZE = 10;
 
     const MENU_ITEMS = [
-      { no: 0, key: 'popular', icon: '⭐', label: 'জনপ্রিয় তথ্য' },
-      { no: 1, key: 'weather', icon: '🌦️', label: 'কৃষি আবহাওয়া' },
-      { no: 2, key: 'farming', icon: '🌾', label: 'চাষাবাদ ব্যবস্থাপনা' },
-      { no: 3, key: 'rice-varieties', icon: '🌱', label: 'ধানের জাত পরিচিতি' },
-      { no: 4, key: 'pest-id', icon: '🔎', label: 'বালাই শনাক্তকরণ' },
-      { no: 5, key: 'prescription', icon: '🧾', label: 'প্রেসক্রিপশন' },
-      { no: 6, key: 'pest-info', icon: '🐛', label: 'বালাই পরিচিতি' },
-      { no: 7, key: 'pesticide', icon: '🧪', label: 'বালাইনাশক পরিচিতি' },
-      { no: 8, key: 'group-info', icon: '🧬', label: 'গ্রুপ পরিচিতি' },
-      { no: 9, key: 'company-info', icon: '🏭', label: 'কোম্পানী পরিচিতি' },
-      { no: 10, key: 'fertilizer-info', icon: '🌿', label: 'সার ও অনুখাদ্য পরিচিতি' },
-      { no: 11, key: 'fertilizer-rec', icon: '🧑‍🌾', label: 'সার সুপারিশ' },
-      { no: 12, key: 'seed-rate', icon: '🫘', label: 'বীজহার নির্ণয়' },
-      { no: 13, key: 'dose', icon: '⚖️', label: 'ডোজ ক্যালকুলেটর' },
-      { no: 14, key: 'unit-converter', icon: '📏', label: 'কনভার্টার' },
-      { no: 15, key: 'calculator', icon: '🧮', label: 'ক্যালকুলেটর' },
-      { no: 16, key: 'diploma', icon: '🎓', label: 'কৃষি ডিপ্লোমা প্রোগ্রাম' },
-      { no: 17, key: 'portal', icon: '🏛️', label: 'কৃষিবিদ পোর্টাল' },
-      { no: 18, key: 'kids', icon: '🧒', label: 'ফার্মার্স কিড’স প্রোগ্রাম' },
-      { no: 19, key: 'agri-market', icon: '🛒', label: 'কৃষি বাজার' },
-      { no: 20, key: 'farmer-register', icon: '📋', label: 'কৃষক রেজিষ্টার' },
-      { no: 21, key: 'production-cost', icon: '💰', label: 'উৎপাদন খরচ' },
-      { no: 22, key: 'business-mgmt', icon: '📊', label: 'ব্যবসায় ব্যবস্থাপনা' },
-      { no: 23, key: 'others', icon: '▦', label: 'অন্যান্য' }
+      { key: 'popular', icon: '⭐', label: 'জনপ্রিয় তথ্য' },
+      { key: 'weather', icon: '🌦️', label: 'কৃষি আবহাওয়া' },
+      { key: 'farming', icon: '🌾', label: 'চাষাবাদ ব্যবস্থাপনা' },
+      { key: 'rice-varieties', icon: '🌱', label: 'ধানের জাত পরিচিতি' },
+      { key: 'pest-id', icon: '🔎', label: 'বালাই শনাক্তকরণ' },
+      { key: 'prescription', icon: '🧾', label: 'প্রেসক্রিপশন' },
+      { key: 'pest-info', icon: '🐛', label: 'বালাই পরিচিতি' },
+      { key: 'pesticide', icon: '🧪', label: 'বালাইনাশক পরিচিতি' },
+      { key: 'group-info', icon: '🧬', label: 'গ্রুপ পরিচিতি' },
+      { key: 'company-info', icon: '🏭', label: 'কোম্পানী পরিচিতি' },
+      { key: 'fertilizer-info', icon: '🌿', label: 'সার ও অনুখাদ্য পরিচিতি' },
+      { key: 'fertilizer-rec', icon: '🧑‍🌾', label: 'সার সুপারিশ' },
+      { key: 'seed-rate', icon: '🫘', label: 'বীজহার নির্ণয়' },
+      { key: 'dose', icon: '⚖️', label: 'ডোজ ক্যালকুলেটর' },
+      { key: 'unit-converter', icon: '📏', label: 'কনভার্টার' },
+      { key: 'calculator', icon: '🧮', label: 'ক্যালকুলেটর' },
+      { key: 'diploma', icon: '🎓', label: 'কৃষি ডিপ্লোমা প্রোগ্রাম' },
+      { key: 'portal', icon: '🏛️', label: 'কৃষিবিদ পোর্টাল' },
+      { key: 'kids', icon: '🧒', label: 'ফার্মার্স কিড’স প্রোগ্রাম' },
+      { key: 'agri-market', icon: '🛒', label: 'কৃষি বাজার' },
+      { key: 'farmer-register', icon: '📋', label: 'কৃষক রেজিষ্টার' },
+      { key: 'production-cost', icon: '💰', label: 'উৎপাদন খরচ' },
+      { key: 'business-mgmt', icon: '📊', label: 'ব্যবসায় ব্যবস্থাপনা' },
+      { key: 'others', icon: '▦', label: 'অন্যান্য' }
     ];
 
     const LABEL_TO_KEY = {
       'popular': 'popular', 'জনপ্রিয়': 'popular', 'জনপ্রিয় তথ্য': 'popular',
-      'weather': 'weather', 'আবহাওয়া': 'weather', 'কৃষি আবহাওয়া': 'weather',
+      'weather': 'weather', 'আবহাওয়া': 'weather', 'কৃষি আবহাওয়া': 'weather', 'কৃষকের আবহাওয়া': 'weather',
       'farming': 'farming', 'চাষাবাদ': 'farming', 'চাষাবাদ ব্যবস্থাপনা': 'farming',
       'rice-varieties': 'rice-varieties', 'ধানের জাত': 'rice-varieties',
-      'pest-id': 'pest-id', 'বালাই শনাক্তকরণ': 'pest-id',
+      'pest-id': 'pest-id', 'বালাই শনাক্তকরণ': 'pest-id', 'আপদের লক্ষণ ও ব্যবস্থাপনা': 'pest-id',
       'prescription': 'prescription', 'প্রেসক্রিপশন': 'prescription',
       'pest-info': 'pest-info', 'বালাই পরিচিতি': 'pest-info',
-      'pesticide': 'pesticide', 'বালাইনাশক': 'pesticide', 'বালাইনাশক পরিচিতি': 'pesticide',
+      'pesticide': 'pesticide', 'বালাইনাশক': 'pesticide', 'বালাইনাশক সেবা': 'pesticide',
       'group-info': 'group-info', 'গ্রুপ পরিচিতি': 'group-info',
       'company-info': 'company-info', 'কোম্পানী পরিচিতি': 'company-info',
       'fertilizer-info': 'fertilizer-info', 'সার ও অনুখাদ্য': 'fertilizer-info',
@@ -487,63 +384,58 @@
       'kids': 'kids', 'কিডস': 'kids',
       'agri-market': 'agri-market', 'কৃষি বাজার': 'agri-market',
       'farmer-register': 'farmer-register', 'কৃষক রেজিষ্টার': 'farmer-register',
-      'production-cost': 'production-cost', 'উৎপাদন খরচ': 'production-cost',
+      'production-cost': 'production-cost', 'উৎপাদন খরচ': 'production-cost', 'ফসলের উৎপাদন খরচ': 'production-cost',
       'business-mgmt': 'business-mgmt', 'ব্যবসায় ব্যবস্থাপনা': 'business-mgmt',
       'others': 'others', 'অন্যান্য': 'others'
     };
 
     const FALLBACK_DATA = {
-      popular: [
-        {
-          title: 'বালাইনাশক ব্যবহারের সাধারণ নির্দেশিকা',
-          desc: 'সঠিক গ্রুপ, অনুমোদিত মাত্রা ও PHI মেনে স্প্রে করুন। সকাল বা বিকেলের শান্ত আবহাওয়ায় প্রয়োগ উত্তম।',
-          link: `${BLOGGER_ORIGIN}/`,
-          cta: 'বিস্তারিত পড়ুন'
-        }
-      ],
-      prescription: [
-        {
-          title: 'কৃষকদের জন্য বালাইনাশক পরামর্শ ও প্রেসক্রিপশন',
-          desc: 'ফসলের রোগ ও পোকা অনুযায়ী পরামর্শ দেখতে মূল প্রেসক্রিপশন পেজ খুলুন।',
-          link: `${BLOGGER_ORIGIN}/p/pesticide-suggestion-for-farmers.html`,
-          cta: 'মূল পরামর্শ পেজ খুলুন'
-        }
-      ],
-      saved: [
-        {
-          title: 'ব্লগার ফিড ও লেআউট সিঙ্ক',
-          desc: 'ব্লগারে নির্ধারিত লেবেল দিয়ে পোস্ট করলে ওয়ার্কফ্লো থেকে posts.json-এর সংশ্লিষ্ট মেনুতে যুক্ত হবে।',
-          link: `${BLOGGER_ORIGIN}/`,
-          cta: 'মূল সাইট খুলুন'
-        }
-      ]
+      popular: [{
+        title: 'বালাইনাশক ব্যবহারের সাধারণ নির্দেশিকা',
+        desc: 'সঠিক গ্রুপ, অনুমোদিত মাত্রা ও PHI মেনে স্প্রে করুন। সকাল বা বিকেলের শান্ত আবহাওয়ায় প্রয়োগ উত্তম।',
+        link: `${BLOGGER_ORIGIN}/`,
+        image: DEFAULT_THUMB,
+        published: '2026-12-28T00:00:00+06:00',
+        cta: 'বিস্তারিত পড়ুন'
+      }],
+      prescription: [{
+        title: 'কৃষকদের জন্য বালাইনাশক পরামর্শ ও প্রেসক্রিপশন',
+        desc: 'ফসলের রোগ ও পোকা অনুযায়ী পরামর্শ দেখতে মূল প্রেসক্রিপশন পেজ খুলুন।',
+        link: `${BLOGGER_ORIGIN}/p/pesticide-suggestion-for-farmers.html`,
+        image: DEFAULT_THUMB,
+        published: '2026-12-28T00:00:00+06:00',
+        cta: 'মূল পরামর্শ পেজ খুলুন'
+      }],
+      saved: [{
+        title: 'ব্লগার লেআউট ও লিংক সিঙ্ক',
+        desc: 'posts.json বা layout.json-এর menuLinks-এ মেনুর নাম অনুযায়ী লিংক বসালে কোড ছাড়াই টাইল লিংক আপডেট হবে।',
+        link: `${BLOGGER_ORIGIN}/`,
+        image: DEFAULT_THUMB,
+        published: '2026-12-28T00:00:00+06:00',
+        cta: 'মূল সাইট খুলুন'
+      }]
     };
 
     const BOOKMARK_KEY = 'krishok_bookmarked_posts';
     const CACHE_KEY = 'krishok_posts_cache';
-    let FEED_DATA = { sections: {}, home: [], crops: [], saved: FALLBACK_DATA.saved };
+    const THEME_KEY = 'krishok_theme_key';
+    let FEED_DATA = { sections: {}, home: [], crops: [], saved: FALLBACK_DATA.saved, menuLinks: {} };
     let currentKey = 'popular';
     let searchQuery = '';
+    let visibleCount = PAGE_SIZE;
     let renderedItems = [];
 
     function escapeHtml(text = '') {
       return String(text)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function cleanDesc(text = '') {
       return String(text)
-        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-        .replace(/\.[a-zA-Z0-9_-]+\s*\{[\s\S]*?\}/g, ' ')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/&nbsp;/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/\.[a-zA-Z0-9_-]+\s*\{[\s\S]*?\}/g, ' ').replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function safeUrl(url = '') {
@@ -552,11 +444,31 @@
       return `${BLOGGER_ORIGIN}/`;
     }
 
+    function toBanglaDigits(str) {
+      const map = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(str).replace(/\d/g, d => map[Number(d)]);
+    }
+
+    function formatPublishDate(isoStr) {
+      if (!isoStr) return 'সাম্প্রতিক প্রকাশ';
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return toBanglaDigits(isoStr);
+      const datePart = new Intl.DateTimeFormat('bn-BD', {
+        day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka'
+      }).format(dt);
+      const timePart = new Intl.DateTimeFormat('bn-BD', {
+        hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka'
+      }).format(dt);
+      return `🕒 প্রকাশিত: ${datePart} • ${timePart}`;
+    }
+
     function normalizeItem(item = {}) {
       return {
         title: String(item.title || 'কৃষি তথ্য').trim(),
         desc: cleanDesc(item.desc || ''),
         link: safeUrl(item.link || ''),
+        image: safeUrl(item.image || item.thumbnail || DEFAULT_THUMB),
+        published: item.published || item.date || '',
         cta: String(item.cta || 'বিস্তারিত পড়ুন').trim()
       };
     }
@@ -566,24 +478,27 @@
         const raw = localStorage.getItem(BOOKMARK_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed.map(normalizeItem) : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
 
     function toggleBookmark(item) {
       const norm = normalizeItem(item);
       const list = getBookmarks();
       const idx = list.findIndex(x => x.link === norm.link && x.title === norm.title);
-      if (idx >= 0) {
-        list.splice(idx, 1);
-      } else {
-        list.unshift(norm);
-      }
-      try {
-        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(list.slice(0, 30)));
-      } catch (_) {}
+      if (idx >= 0) list.splice(idx, 1);
+      else list.unshift(norm);
+      try { localStorage.setItem(BOOKMARK_KEY, JSON.stringify(list.slice(0, 50))); } catch (_) {}
       renderPosts();
+    }
+
+    function applyTheme(themeKey) {
+      const valid = ['forest', 'golden', 'tea', 'night-agro'];
+      const chosen = valid.includes(themeKey) ? themeKey : 'forest';
+      document.body.setAttribute('data-theme', chosen);
+      try { localStorage.setItem(THEME_KEY, chosen); } catch (_) {}
+      document.querySelectorAll('.theme-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === chosen);
+      });
     }
 
     function formatBanglaPeriod(hour24) {
@@ -593,11 +508,6 @@
       if (hour24 >= 16 && hour24 < 18) return 'বিকাল';
       if (hour24 >= 18 && hour24 < 20) return 'সন্ধ্যা';
       return 'রাত';
-    }
-
-    function toBanglaDigits(str) {
-      const map = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-      return String(str).replace(/\d/g, d => map[Number(d)]);
     }
 
     function updateClock() {
@@ -612,9 +522,15 @@
         `🕒 ${period} ${toBanglaDigits(`${h12}:${min}:${sec}`)} | ${weekday}`;
     }
 
-    function selectMenuKey(key) {
+    function selectMenuKey(key, opts = {}) {
       if (!key) return;
+      const customLink = (FEED_DATA.menuLinks && FEED_DATA.menuLinks[key]) || '';
+      if (customLink && opts.openExternal) {
+        window.open(safeUrl(customLink), '_blank', 'noopener,noreferrer');
+        return;
+      }
       currentKey = key;
+      visibleCount = PAGE_SIZE;
       closeDrawer();
       syncNavActive();
       renderMenu();
@@ -625,18 +541,21 @@
     function renderMenu() {
       const grid = document.getElementById('menu-grid');
       const drawerList = document.getElementById('drawer-list');
+      const links = FEED_DATA.menuLinks || {};
 
-      grid.innerHTML = MENU_ITEMS.map(item => `
-        <button type="button" class="menu-tile ${item.key === currentKey ? 'active' : ''}" data-key="${item.key}">
-          <span class="menu-serial">${toBanglaDigits(item.no)}।</span>
-          <span class="menu-icon">${item.icon}</span>
-          <span class="menu-label">${escapeHtml(item.label)}</span>
-        </button>
-      `).join('');
+      grid.innerHTML = MENU_ITEMS.map(item => {
+        const hasLink = Boolean(links[item.key]);
+        return `
+          <button type="button" class="menu-tile ${item.key === currentKey ? 'active' : ''}" data-key="${item.key}">
+            <span class="menu-icon">${item.icon}</span>
+            <span class="menu-label">${escapeHtml(item.label)}</span>
+            ${hasLink ? '<span class="menu-link-badge">↗ লিংক</span>' : ''}
+          </button>
+        `;
+      }).join('');
 
       drawerList.innerHTML = MENU_ITEMS.map(item => `
         <button type="button" class="drawer-item" data-key="${item.key}">
-          <span>${toBanglaDigits(item.no)}।</span>
           <span>${item.icon}</span>
           <span>${escapeHtml(item.label)}</span>
         </button>
@@ -648,76 +567,11 @@
         btn.classList.toggle('active', btn.dataset.nav === currentKey);
       });
       const meta = MENU_ITEMS.find(m => m.key === currentKey);
-      const label = meta ? `${toBanglaDigits(meta.no)}। ${meta.label}` : '০। জনপ্রিয় তথ্য';
+      const label = meta ? meta.label : 'জনপ্রিয় তথ্য';
       document.getElementById('active-menu-label').textContent = label;
       const subtitle = document.getElementById('header-subtitle');
-      if (subtitle) {
-        subtitle.textContent = meta && meta.key !== 'popular' ? meta.label : 'বালাইনাশক সহায়িকা';
-      }
-      document.title = meta && meta.key !== 'popular'
-        ? `কৃষক সেবা — ${meta.label}`
-        : 'কৃষক সেবা — বালাইনাশক সহায়িকা';
-    }
-
-    function evaluateSafeMath(expr) {
-      const cleaned = expr.replace(/\s+/g, '');
-      if (!cleaned || !/^[0-9+\-*/().%]+$/.test(cleaned)) {
-        return { error: 'শুধু সংখ্যা ও গাণিতিক চিহ্ন (+, -, *, /, %, ()) দিন' };
-      }
-      const withPercent = cleaned.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
-      const tokens = withPercent.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
-      if (!tokens || tokens.join('') !== withPercent) {
-        return { error: 'সঠিক রাশি লিখুন' };
-      }
-
-      let pos = 0;
-      function parseExpr() {
-        let value = parseTerm();
-        while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
-          const op = tokens[pos++];
-          const rhs = parseTerm();
-          value = op === '+' ? value + rhs : value - rhs;
-        }
-        return value;
-      }
-      function parseTerm() {
-        let value = parseFactor();
-        while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
-          const op = tokens[pos++];
-          const rhs = parseFactor();
-          if (op === '/' && rhs === 0) throw new Error('div0');
-          value = op === '*' ? value * rhs : value / rhs;
-        }
-        return value;
-      }
-      function parseFactor() {
-        const tok = tokens[pos];
-        if (tok === '+') { pos++; return parseFactor(); }
-        if (tok === '-') { pos++; return -parseFactor(); }
-        if (tok === '(') {
-          pos++;
-          const val = parseExpr();
-          if (tokens[pos] !== ')') throw new Error('paren');
-          pos++;
-          return val;
-        }
-        if (tok && /^\d+(?:\.\d+)?$/.test(tok)) {
-          pos++;
-          return Number(tok);
-        }
-        throw new Error('syntax');
-      }
-
-      try {
-        const result = parseExpr();
-        if (pos !== tokens.length || !Number.isFinite(result)) {
-          return { error: 'সঠিক রাশি লিখুন' };
-        }
-        return { value: Number(result.toFixed(6)) };
-      } catch (err) {
-        if (err && err.message === 'div0') return { error: 'শূন্য দিয়ে ভাগ করা যায় না' };
-        return { error: 'সঠিক রাশি লিখুন' };
-      }
+      if (subtitle) subtitle.textContent = meta && meta.key !== 'popular' ? meta.label : 'বালাইনাশক সহায়িকা';
+      document.title = meta && meta.key !== 'popular' ? `কৃষক সেবা — ${meta.label}` : 'কৃষক সেবা — বালাইনাশক সহায়িকা';
     }
 
     function renderToolPanel() {
@@ -727,21 +581,10 @@
           <article class="card">
             <h2>⚖️ ডোজ ক্যালকুলেটর</h2>
             <div class="tool-grid">
-              <label>জমির পরিমাণ (শতক)
-                <input type="number" id="dose-land" value="100" min="0" step="any" />
-              </label>
-              <label>সুপারিশকৃত মাত্রা (প্রতি শতকে)
-                <input type="number" id="dose-rate" value="10" min="0" step="any" />
-              </label>
-              <label>একক
-                <select id="dose-unit">
-                  <option value="মিলি (ml)">মিলি (ml)</option>
-                  <option value="গ্রাম (g)">গ্রাম (g)</option>
-                </select>
-              </label>
-              <label>পানির পরিমাণ (লিটার/শতক)
-                <input type="number" id="dose-water" value="5" min="0" step="any" />
-              </label>
+              <label>জমির পরিমাণ (শতক)<input type="number" id="dose-land" value="100" min="0" step="any" /></label>
+              <label>সুপারিশকৃত মাত্রা (প্রতি শতকে)<input type="number" id="dose-rate" value="10" min="0" step="any" /></label>
+              <label>একক<select id="dose-unit"><option value="মিলি (ml)">মিলি (ml)</option><option value="গ্রাম (g)">গ্রাম (g)</option></select></label>
+              <label>পানির পরিমাণ (লিটার/শতক)<input type="number" id="dose-water" value="5" min="0" step="any" /></label>
             </div>
             <button type="button" class="btn" id="calc-dose-btn">হিসাব করুন</button>
             <div class="result-box" id="dose-result">মোট প্রয়োজন: ১০০০.০০ মিলি (ml) | আনুমানিক পানি: ৫০০.০ লিটার</div>
@@ -753,10 +596,8 @@
           const rate = Math.max(0, Number(document.getElementById('dose-rate').value) || 0);
           const waterPer = Math.max(0, Number(document.getElementById('dose-water').value) || 0);
           const unit = document.getElementById('dose-unit').value;
-          const total = (land * rate).toFixed(2);
-          const water = (land * waterPer).toFixed(1);
           document.getElementById('dose-result').textContent =
-            `মোট প্রয়োজন: ${toBanglaDigits(total)} ${unit} | আনুমানিক পানি: ${toBanglaDigits(water)} লিটার`;
+            `মোট প্রয়োজন: ${toBanglaDigits((land * rate).toFixed(2))} ${unit} | আনুমানিক পানি: ${toBanglaDigits((land * waterPer).toFixed(1))} লিটার`;
         };
         document.getElementById('calc-dose-btn').addEventListener('click', calcDose);
         ['dose-land', 'dose-rate', 'dose-unit', 'dose-water'].forEach(id => {
@@ -765,100 +606,59 @@
         });
         return;
       }
-
-      if (currentKey === 'unit-converter') {
-        panel.innerHTML = `
-          <article class="card">
-            <h2>📏 কনভার্টার (জমি)</h2>
-            <div class="tool-grid">
-              <label>শতক
-                <input type="number" id="conv-shotok" value="100" min="0" step="any" />
-              </label>
-            </div>
-            <div class="result-box" id="conv-result">১.০০ একর | ৩.০৩ বিঘা (প্রায়) | ০.৪০৫ হেক্টর</div>
-          </article>
-        `;
-        document.getElementById('conv-shotok').addEventListener('input', e => {
-          const s = Math.max(0, Number(e.target.value) || 0);
-          document.getElementById('conv-result').textContent =
-            `${toBanglaDigits((s / 100).toFixed(2))} একর | ${toBanglaDigits((s / 33).toFixed(2))} বিঘা (প্রায়) | ${toBanglaDigits((s * 0.004047).toFixed(3))} হেক্টর`;
-        });
-        return;
-      }
-
-      if (currentKey === 'seed-rate') {
-        panel.innerHTML = `
-          <article class="card">
-            <h2>🫘 বীজহার নির্ণয়</h2>
-            <div class="tool-grid">
-              <label>জমি (শতক)
-                <input type="number" id="seed-land" value="100" min="0" step="any" />
-              </label>
-              <label>বীজহার (কেজি/একর)
-                <input type="number" id="seed-rate-val" value="12" min="0" step="any" />
-              </label>
-            </div>
-            <div class="result-box" id="seed-result">মোট বীজ: ১২.০০ কেজি</div>
-          </article>
-        `;
-        const calcSeed = () => {
-          const l = Math.max(0, Number(document.getElementById('seed-land').value) || 0);
-          const r = Math.max(0, Number(document.getElementById('seed-rate-val').value) || 0);
-          const kg = ((l / 100) * r).toFixed(2);
-          document.getElementById('seed-result').textContent = `মোট বীজ: ${toBanglaDigits(kg)} কেজি`;
-        };
-        document.getElementById('seed-land').addEventListener('input', calcSeed);
-        document.getElementById('seed-rate-val').addEventListener('input', calcSeed);
-        return;
-      }
-
-      if (currentKey === 'calculator') {
-        panel.innerHTML = `
-          <article class="card">
-            <h2>🧮 ক্যালকুলেটর</h2>
-            <div class="tool-grid">
-              <label>গাণিতিক রাশি (+, -, *, /, %, ())
-                <input type="text" id="calc-expr" value="(100 * 15) / 100" />
-              </label>
-            </div>
-            <button type="button" class="btn" id="calc-run">ফলাফল দেখুন</button>
-            <div class="result-box" id="calc-out">১৫</div>
-          </article>
-        `;
-        const runCalc = () => {
-          const expr = document.getElementById('calc-expr').value.trim();
-          const res = evaluateSafeMath(expr);
-          document.getElementById('calc-out').textContent = res.error ? res.error : toBanglaDigits(res.value);
-        };
-        document.getElementById('calc-run').addEventListener('click', runCalc);
-        document.getElementById('calc-expr').addEventListener('keydown', e => {
-          if (e.key === 'Enter') runCalc();
-        });
-        return;
-      }
-
       panel.innerHTML = '';
+    }
+
+    function sortNewestFirst(list) {
+      return [...list].sort((a, b) => {
+        const ta = Date.parse(a.published || '') || 0;
+        const tb = Date.parse(b.published || '') || 0;
+        return tb - ta;
+      });
     }
 
     function getItemsForKey(key) {
       const sections = FEED_DATA.sections || {};
+      const customLink = (FEED_DATA.menuLinks && FEED_DATA.menuLinks[key]) || '';
       if (key === 'saved') {
         const bookmarks = getBookmarks();
-        const baseSaved = Array.isArray(FEED_DATA.saved) && FEED_DATA.saved.length
-          ? FEED_DATA.saved.map(normalizeItem)
-          : FALLBACK_DATA.saved;
-        return bookmarks.length ? [...bookmarks, ...baseSaved] : baseSaved;
+        const baseSaved = Array.isArray(FEED_DATA.saved) && FEED_DATA.saved.length ? FEED_DATA.saved.map(normalizeItem) : FALLBACK_DATA.saved;
+        return sortNewestFirst(bookmarks.length ? [...bookmarks, ...baseSaved] : baseSaved);
       }
-      if (Array.isArray(sections[key]) && sections[key].length) {
-        return sections[key].map(normalizeItem);
+      let list = [];
+      if (Array.isArray(sections[key]) && sections[key].length) list = sections[key].map(normalizeItem);
+      else if (key === 'popular' && Array.isArray(FEED_DATA.home) && FEED_DATA.home.length) list = FEED_DATA.home.map(normalizeItem);
+      else if ((key === 'pesticide' || key === 'farming') && Array.isArray(FEED_DATA.crops) && FEED_DATA.crops.length) list = FEED_DATA.crops.map(normalizeItem);
+      else list = (FALLBACK_DATA[key] || FALLBACK_DATA.popular).map(normalizeItem);
+
+      if (customLink) {
+        const meta = MENU_ITEMS.find(m => m.key === key);
+        list = [{
+          title: `${meta ? meta.label : 'নির্বাচিত মেনু'} — সরাসরি পেজ`,
+          desc: 'ব্লগার লেআউট থেকে সংযুক্ত লিংকটি খুলতে নিচের বাটনে চাপুন।',
+          link: safeUrl(customLink),
+          image: DEFAULT_THUMB,
+          published: new Date().toISOString(),
+          cta: 'লিংক খুলুন'
+        }, ...list];
       }
-      if (key === 'popular' && Array.isArray(FEED_DATA.home) && FEED_DATA.home.length) {
-        return FEED_DATA.home.map(normalizeItem);
-      }
-      if ((key === 'pesticide' || key === 'farming') && Array.isArray(FEED_DATA.crops) && FEED_DATA.crops.length) {
-        return FEED_DATA.crops.map(normalizeItem);
-      }
-      return (FALLBACK_DATA[key] || FALLBACK_DATA.popular).map(normalizeItem);
+      return sortNewestFirst(list);
+    }
+
+    function buildShareStrip(item) {
+      const encUrl = encodeURIComponent(item.link);
+      const encText = encodeURIComponent(`${item.title} — কৃষক সেবা`);
+      return `
+        <div class="share-strip" aria-label="শেয়ার করুন">
+          <a class="share-btn share-fb" href="https://www.facebook.com/sharer/sharer.php?u=${encUrl}" target="_blank" rel="noopener noreferrer" title="Facebook">f</a>
+          <a class="share-btn share-x" href="https://twitter.com/intent/tweet?url=${encUrl}&text=${encText}" target="_blank" rel="noopener noreferrer" title="X / Twitter">𝕏</a>
+          <a class="share-btn share-wa" href="https://api.whatsapp.com/send?text=${encText}%20${encUrl}" target="_blank" rel="noopener noreferrer" title="WhatsApp">WA</a>
+          <a class="share-btn share-quora" href="https://www.quora.com/submit?url=${encUrl}" target="_blank" rel="noopener noreferrer" title="Quora">Q</a>
+          <a class="share-btn share-tg" href="https://t.me/share/url?url=${encUrl}&text=${encText}" target="_blank" rel="noopener noreferrer" title="Telegram">TG</a>
+          <a class="share-btn share-imo" href="https://imo.im/" target="_blank" rel="noopener noreferrer" title="Imo">imo</a>
+          <button type="button" class="share-btn share-copy copy-link-btn" data-link="${escapeHtml(item.link)}" title="লিংক কপি করুন">🔗</button>
+        </div>
+      `;
     }
 
     function renderPosts() {
@@ -870,76 +670,101 @@
       if (q) {
         const pool = [
           ...Object.values(FEED_DATA.sections || {}).flat(),
-          ...(FEED_DATA.home || []),
-          ...(FEED_DATA.crops || []),
-          ...bookmarks,
+          ...(FEED_DATA.home || []), ...(FEED_DATA.crops || []), ...bookmarks,
           ...Object.values(FALLBACK_DATA).flat()
         ].map(normalizeItem);
-
         const seen = new Set();
-        items = pool.filter(it => {
-          const dedupeKey = `${it.link}::${it.title}`;
-          if (seen.has(dedupeKey)) return false;
-          seen.add(dedupeKey);
+        items = sortNewestFirst(pool.filter(it => {
+          const dk = `${it.link}::${it.title}`;
+          if (seen.has(dk)) return false;
+          seen.add(dk);
           return `${it.title} ${it.desc}`.toLowerCase().includes(q);
-        });
+        }));
       }
 
       renderedItems = items;
+      const slice = items.slice(0, visibleCount);
+      const hasMore = items.length > visibleCount;
 
-      if (!items.length) {
+      if (!slice.length) {
         container.innerHTML = `
           <article class="card">
             <h2>এই মেনুর তথ্য শীঘ্রই যুক্ত হবে</h2>
-            <p>ব্লগারে সংশ্লিষ্ট লেবেল দিয়ে পোস্ট করলে বা মূল পরামর্শ পেজ থেকে বিস্তারিত দেখতে পারবেন।</p>
+            <p>ব্লগারে সংশ্লিষ্ট লেবেল বা লেআউট লিংক যুক্ত করলে এখানে দেখাবে।</p>
             <div class="card-actions">
               <a class="btn" href="${BLOGGER_ORIGIN}/p/pesticide-suggestion-for-farmers.html" target="_blank" rel="noopener noreferrer">মূল পরামর্শ পেজ খুলুন</a>
+              <button type="button" class="btn btn-outline go-home-btn">🏠 হোমপেজে ফিরুন</button>
             </div>
           </article>
         `;
         return;
       }
 
-      container.innerHTML = items.map((item, i) => {
+      const cardsHtml = slice.map((item, i) => {
         const shortDesc = item.desc.length > 180 ? `${item.desc.slice(0, 177).trim()}...` : item.desc;
         const isSaved = bookmarks.some(b => b.link === item.link && b.title === item.title);
         return `
           <article class="card">
-            <h2>${escapeHtml(item.title)}</h2>
-            <p>${escapeHtml(shortDesc)}</p>
+            <div class="post-meta-top">
+              <span>${escapeHtml(formatPublishDate(item.published))}</span>
+            </div>
+            <div class="post-layout">
+              <img class="post-thumb" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.src='${DEFAULT_THUMB}'" />
+              <div>
+                <h2>${escapeHtml(item.title)}</h2>
+                <p>${escapeHtml(shortDesc)}</p>
+              </div>
+            </div>
             <div class="card-actions">
               <a class="btn" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.cta)}</a>
               <button type="button" class="btn btn-outline save-btn" data-idx="${i}">
                 ${isSaved ? '✅ সংরক্ষিত' : '💾 সংরক্ষণ'}
               </button>
+              ${buildShareStrip(item)}
             </div>
           </article>
         `;
       }).join('');
+
+      const pagerHtml = `
+        <div class="pager-bar">
+          ${hasMore ? `<button type="button" class="btn" id="load-more-btn">আরও দেখুন (${toBanglaDigits(items.length - visibleCount)}টি বাকি)</button>` : ''}
+          ${currentKey !== 'popular' || q ? '<button type="button" class="btn btn-outline go-home-btn">🏠 হোমপেজে ফিরুন</button>' : ''}
+        </div>
+      `;
+
+      container.innerHTML = cardsHtml + pagerHtml;
     }
 
     function mergeFeedData(base, incoming) {
-      const safeIncoming = incoming && typeof incoming === 'object' ? incoming : {};
+      const safe = incoming && typeof incoming === 'object' ? incoming : {};
       const mergedSections = { ...(base.sections || {}) };
-      if (safeIncoming.sections && typeof safeIncoming.sections === 'object') {
-        for (const [key, list] of Object.entries(safeIncoming.sections)) {
-          if (Array.isArray(list) && list.length) {
-            mergedSections[key] = list;
-          } else if (!Array.isArray(mergedSections[key])) {
-            mergedSections[key] = [];
-          }
+      if (safe.sections && typeof safe.sections === 'object') {
+        for (const [k, list] of Object.entries(safe.sections)) {
+          if (Array.isArray(list) && list.length) mergedSections[k] = list;
+          else if (!Array.isArray(mergedSections[k])) mergedSections[k] = [];
         }
       }
       return {
-        ...base,
-        ...safeIncoming,
+        ...base, ...safe,
         sections: mergedSections,
-        home: Array.isArray(safeIncoming.home) && safeIncoming.home.length ? safeIncoming.home : (base.home || []),
-        crops: Array.isArray(safeIncoming.crops) && safeIncoming.crops.length ? safeIncoming.crops : (base.crops || []),
-        saved: Array.isArray(safeIncoming.saved) && safeIncoming.saved.length
-          ? safeIncoming.saved
-          : (base.saved || FALLBACK_DATA.saved)
+        home: Array.isArray(safe.home) && safe.home.length ? safe.home : (base.home || []),
+        crops: Array.isArray(safe.crops) && safe.crops.length ? safe.crops : (base.crops || []),
+        menuLinks: { ...(base.menuLinks || {}), ...(safe.menuLinks && typeof safe.menuLinks === 'object' ? safe.menuLinks : {}) },
+        saved: Array.isArray(safe.saved) && safe.saved.length ? safe.saved : (base.saved || FALLBACK_DATA.saved)
       };
+    }
+
+    async function loadLayoutLinks() {
+      try {
+        const res = await fetch('./layout.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && typeof json.menuLinks === 'object') {
+          FEED_DATA = mergeFeedData(FEED_DATA, { menuLinks: json.menuLinks });
+          renderMenu();
+        }
+      } catch (_) {}
     }
 
     function fetchBloggerFallback() {
@@ -947,56 +772,45 @@
         const cbName = `ksBloggerCb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
         const script = document.createElement('script');
         let done = false;
-
         function cleanup() {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
+          if (done) return; done = true; clearTimeout(timer);
           try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
           script.remove();
         }
-
         const timer = setTimeout(() => { cleanup(); resolve(null); }, 6500);
 
         window[cbName] = (json) => {
           cleanup();
           const entries = (json && json.feed && Array.isArray(json.feed.entry)) ? json.feed.entry : [];
           if (!entries.length) { resolve(null); return; }
-
-          const sections = {};
-          const home = [];
-
+          const sections = {}; const home = [];
           for (const e of entries) {
             const altLink = (e.link || []).find(l => l.rel === 'alternate');
+            const rawHtml = (e.content && e.content.$t) || (e.summary && e.summary.$t) || '';
+            const imgMatch = rawHtml.match(/<img[^>]+src=["']([^"']+)["']/i);
+            const thumb = (e.media$thumbnail && e.media$thumbnail.url) || (imgMatch && imgMatch[1]) || DEFAULT_THUMB;
             const item = normalizeItem({
               title: (e.title && e.title.$t) || 'কৃষি তথ্য',
-              desc: (e.summary && e.summary.$t) || (e.content && e.content.$t) || '',
+              desc: rawHtml,
               link: (altLink && altLink.href) || `${BLOGGER_ORIGIN}/`,
+              image: thumb,
+              published: (e.published && e.published.$t) || '',
               cta: 'বিস্তারিত পড়ুন'
             });
             home.push(item);
-
-            const categories = Array.isArray(e.category) ? e.category : [];
+            const cats = Array.isArray(e.category) ? e.category : [];
             let matched = false;
-            for (const c of categories) {
-              const rawLabel = String(c.term || '').trim().toLowerCase();
-              const key = LABEL_TO_KEY[rawLabel] || LABEL_TO_KEY[c.term];
-              if (key) {
-                matched = true;
-                sections[key] = sections[key] || [];
-                sections[key].push(item);
-              }
+            for (const c of cats) {
+              const raw = String(c.term || '').trim();
+              const key = LABEL_TO_KEY[raw.toLowerCase()] || LABEL_TO_KEY[raw];
+              if (key) { matched = true; sections[key] = sections[key] || []; sections[key].push(item); }
             }
-            if (!matched) {
-              sections.popular = sections.popular || [];
-              sections.popular.push(item);
-            }
+            if (!matched) { sections.popular = sections.popular || []; sections.popular.push(item); }
           }
-
           resolve({ home, sections });
         };
 
-        script.src = `${BLOGGER_ORIGIN}/feeds/posts/default?alt=json-in-script&max-results=50&callback=${cbName}`;
+        script.src = `${BLOGGER_ORIGIN}/feeds/posts/default?alt=json-in-script&max-results=60&callback=${cbName}`;
         script.onerror = () => { cleanup(); resolve(null); };
         document.body.appendChild(script);
       });
@@ -1006,29 +820,18 @@
       let loadedLocal = false;
       try {
         const res = await fetch('./posts.json', { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          FEED_DATA = mergeFeedData(FEED_DATA, data);
-          loadedLocal = true;
-        }
+        if (res.ok) { FEED_DATA = mergeFeedData(FEED_DATA, await res.json()); loadedLocal = true; }
       } catch (_) {}
-
       if (!loadedLocal) {
-        try {
-          const saved = localStorage.getItem(CACHE_KEY);
-          if (saved) FEED_DATA = mergeFeedData(FEED_DATA, JSON.parse(saved));
-        } catch (_) {}
+        try { const saved = localStorage.getItem(CACHE_KEY); if (saved) FEED_DATA = mergeFeedData(FEED_DATA, JSON.parse(saved)); } catch (_) {}
       }
-
+      await loadLayoutLinks();
       if (navigator.onLine) {
         const live = await fetchBloggerFallback();
         if (live) FEED_DATA = mergeFeedData(FEED_DATA, live);
       }
-
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(FEED_DATA));
-      } catch (_) {}
-
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(FEED_DATA)); } catch (_) {}
+      renderMenu();
       renderPosts();
     }
 
@@ -1045,37 +848,56 @@
 
     document.getElementById('open-drawer').addEventListener('click', openDrawer);
     document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') closeDrawer();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    document.querySelector('.theme-bar').addEventListener('click', e => {
+      const btn = e.target.closest('.theme-chip');
+      if (btn) applyTheme(btn.dataset.theme);
     });
 
     document.getElementById('menu-grid').addEventListener('click', e => {
       const btn = e.target.closest('[data-key]');
-      if (btn) selectMenuKey(btn.dataset.key);
+      if (btn) selectMenuKey(btn.dataset.key, { openExternal: e.shiftKey });
     });
-
     document.getElementById('drawer-list').addEventListener('click', e => {
       const btn = e.target.closest('[data-key]');
       if (btn) selectMenuKey(btn.dataset.key);
     });
-
     document.querySelector('nav.bottom-nav').addEventListener('click', e => {
       const btn = e.target.closest('button[data-nav]');
       if (btn) selectMenuKey(btn.dataset.nav);
     });
 
-    document.getElementById('app-content').addEventListener('click', e => {
-      const btn = e.target.closest('.save-btn');
-      if (!btn) return;
-      const idx = Number(btn.dataset.idx);
-      if (renderedItems[idx]) toggleBookmark(renderedItems[idx]);
+    document.getElementById('app-content').addEventListener('click', async e => {
+      const saveBtn = e.target.closest('.save-btn');
+      if (saveBtn) {
+        const idx = Number(saveBtn.dataset.idx);
+        if (renderedItems[idx]) toggleBookmark(renderedItems[idx]);
+        return;
+      }
+      const copyBtn = e.target.closest('.copy-link-btn');
+      if (copyBtn) {
+        const link = copyBtn.dataset.link || '';
+        try { await navigator.clipboard.writeText(link); copyBtn.textContent = '✓'; setTimeout(() => { copyBtn.textContent = '🔗'; }, 1200); } catch (_) {}
+        return;
+      }
+      if (e.target.closest('#load-more-btn')) {
+        visibleCount += PAGE_SIZE;
+        renderPosts();
+        return;
+      }
+      if (e.target.closest('.go-home-btn')) {
+        searchQuery = '';
+        document.getElementById('search-input').value = '';
+        selectMenuKey('popular');
+      }
     });
 
     document.getElementById('search-input').addEventListener('input', e => {
       searchQuery = e.target.value;
+      visibleCount = PAGE_SIZE;
       renderPosts();
     });
-
     document.getElementById('reset-btn').addEventListener('click', () => {
       searchQuery = '';
       document.getElementById('search-input').value = '';
@@ -1100,9 +922,7 @@
     if (refreshBtn) {
       refreshBtn.addEventListener('click', async () => {
         refreshBtn.classList.add('spin');
-        updateClock();
-        updateNetworkUI();
-        await loadPosts();
+        updateClock(); updateNetworkUI(); await loadPosts();
         setTimeout(() => refreshBtn.classList.remove('spin'), 400);
       });
     }
@@ -1110,6 +930,7 @@
     window.addEventListener('online', updateNetworkUI);
     window.addEventListener('offline', updateNetworkUI);
 
+    try { applyTheme(localStorage.getItem(THEME_KEY) || 'forest'); } catch (_) { applyTheme('forest'); }
     updateNetworkUI();
     updateClock();
     setInterval(updateClock, 1000);
