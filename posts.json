@@ -1,62 +1,138 @@
-{
-  "meta": {
-    "source": "https://www.krishokseba.com/",
-    "feed": "https://www.krishokseba.com/feeds/posts/default?alt=json"
-  },
-  "home": [
-    {
-      "title": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ",
-      "desc": "বগুড়ায় কৃষি তথ্য ও প্রযুক্তি প্রচারণায় ডিজিটাল মাধ্যমের ব্যবহার বিষয়ে কর্মকর্তাদের প্রশিক্ষণ প্রধান অতিথির বক্তব্য রাখছেন কৃষি তথ্য সার্ভিস এর পরিচালক কৃষিবিদ মোঃ মসীহুর রহম...",
-      "link": "https://www.krishokseba.com/2026/12/training-for-officials-in-bogura-on-use.html",
-      "cta": "বিস্তারিত পড়ুন"
-    }
-  ],
-  "crops": [
-    {
-      "title": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা",
-      "desc": "কৃষকদের জন্য আধুনিক বালাই ব্যবস্থাপনায় কার্যকর ডিজিটাল প্রেসক্রিপশন পেজের কার্যকারিতা ও সম্ভাবনা",
-      "link": "https://www.krishokseba.com/2026/05/krishokseba-pesticide-suggestion-page.html",
-      "cta": "বিস্তারিত পড়ুন"
-    }
-  ],
-  "sections": {
-    "popular": [],
-    "weather": [],
-    "farming": [],
-    "rice-varieties": [],
-    "pest-id": [],
-    "prescription": [],
-    "pest-info": [],
-    "pesticide": [],
-    "group-info": [],
-    "company-info": [],
-    "fertilizer-info": [],
-    "fertilizer-rec": [],
-    "seed-rate": [],
-    "dose": [],
-    "unit-converter": [],
-    "calculator": [],
-    "diploma": [],
-    "portal": [],
-    "kids": [],
-    "agri-market": [],
-    "farmer-register": [],
-    "production-cost": [],
-    "business-mgmt": [],
-    "others": []
-  },
-  "saved": [
-    {
-      "title": "ব্লগার সিঙ্ক সক্রিয়",
-      "desc": "সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।",
-      "link": "https://www.krishokseba.com/",
-      "cta": "মূল সাইট খুলুন"
-    },
-    {
-      "title": "অফলাইন ক্যাশ অবস্থা",
-      "desc": "Service Worker ও localStorage সক্রিয় থাকলে ইন্টারনেট ছাড়াও কার্ড দেখা যাবে।",
-      "link": "./manifest.json",
-      "cta": "Manifest দেখুন"
-    }
-  ]
-}
+name: Sync Blogger Posts
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch and build posts.json
+        run: |
+          node -e '
+            const BLOG_ORIGIN = "https://www.krishokseba.com";
+            const FEED_URL = `${BLOG_ORIGIN}/feeds/posts/default?alt=json&max-results=100`;
+
+            const LABEL_TO_KEY = {
+              "popular": "popular", "জনপ্রিয়": "popular", "জনপ্রিয় তথ্য": "popular",
+              "weather": "weather", "আবহাওয়া": "weather", "কৃষি আবহাওয়া": "weather",
+              "farming": "farming", "চাষাবাদ": "farming", "চাষাবাদ ব্যবস্থাপনা": "farming",
+              "rice-varieties": "rice-varieties", "ধানের জাত": "rice-varieties",
+              "pest-id": "pest-id", "বালাই শনাক্তকরণ": "pest-id",
+              "prescription": "prescription", "প্রেসক্রিপশন": "prescription",
+              "pest-info": "pest-info", "বালাই পরিচিতি": "pest-info",
+              "pesticide": "pesticide", "বালাইনাশক": "pesticide", "বালাইনাশক পরিচিতি": "pesticide",
+              "group-info": "group-info", "গ্রুপ পরিচিতি": "group-info",
+              "company-info": "company-info", "কোম্পানী পরিচিতি": "company-info",
+              "fertilizer-info": "fertilizer-info", "সার ও অনুখাদ্য": "fertilizer-info",
+              "fertilizer-rec": "fertilizer-rec", "সার সুপারিশ": "fertilizer-rec",
+              "seed-rate": "seed-rate", "বীজহার": "seed-rate",
+              "diploma": "diploma", "কৃষি ডিপ্লোমা": "diploma",
+              "portal": "portal", "কৃষিবিদ পোর্টাল": "portal",
+              "kids": "kids", "কিডস": "kids",
+              "agri-market": "agri-market", "কৃষি বাজার": "agri-market",
+              "farmer-register": "farmer-register", "কৃষক রেজিষ্টার": "farmer-register",
+              "production-cost": "production-cost", "উৎপাদন খরচ": "production-cost",
+              "business-mgmt": "business-mgmt", "ব্যবসায় ব্যবস্থাপনা": "business-mgmt",
+              "others": "others", "অন্যান্য": "others"
+            };
+
+            const SECTION_KEYS = [
+              "popular","weather","farming","rice-varieties","pest-id","prescription",
+              "pest-info","pesticide","group-info","company-info","fertilizer-info",
+              "fertilizer-rec","seed-rate","dose","unit-converter","calculator",
+              "diploma","portal","kids","agri-market","farmer-register",
+              "production-cost","business-mgmt","others"
+            ];
+
+            const cleanDesc = (s = "") =>
+              String(s)
+                .replace(/<style[\s\S]*?<\/style>/gi, " ")
+                .replace(/<script[\s\S]*?<\/script>/gi, " ")
+                .replace(/<[^>]+>/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            (async () => {
+              const res = await fetch(FEED_URL);
+              if (!res.ok) throw new Error(`Feed fetch failed: ${res.status}`);
+              const json = await res.json();
+              const entries = (json.feed && json.feed.entry) || [];
+
+              const sections = Object.fromEntries(SECTION_KEYS.map(k => [k, []]));
+              const home = [];
+
+              for (const e of entries) {
+                const alt = (e.link || []).find(l => l.rel === "alternate");
+                const item = {
+                  title: (e.title && e.title.$t) || "কৃষি তথ্য",
+                  desc: cleanDesc((e.summary && e.summary.$t) || (e.content && e.content.$t) || "").slice(0, 220),
+                  link: (alt && alt.href) || `${BLOG_ORIGIN}/`,
+                  cta: "বিস্তারিত পড়ুন"
+                };
+                home.push(item);
+
+                const cats = Array.isArray(e.category) ? e.category : [];
+                let matched = false;
+                for (const c of cats) {
+                  const raw = String(c.term || "").trim();
+                  const key = LABEL_TO_KEY[raw.toLowerCase()] || LABEL_TO_KEY[raw];
+                  if (key && sections[key]) {
+                    matched = true;
+                    sections[key].push(item);
+                  }
+                }
+                if (!matched) sections.popular.push(item);
+              }
+
+              const fs = require("fs");
+              let prevSaved = [];
+              try {
+                const old = JSON.parse(fs.readFileSync("posts.json", "utf8"));
+                if (Array.isArray(old.saved)) prevSaved = old.saved;
+              } catch (_) {}
+
+              const output = {
+                meta: {
+                  source: `${BLOG_ORIGIN}/`,
+                  syncedAt: new Date().toISOString()
+                },
+                home: home.slice(0, 20),
+                crops: (sections.pesticide.length ? sections.pesticide : sections.farming).slice(0, 15),
+                sections,
+                saved: prevSaved.length ? prevSaved : [
+                  {
+                    title: "ব্লগার সিঙ্ক সক্রিয়",
+                    desc: "সর্বশেষ তথ্য www.krishokseba.com থেকে স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।",
+                    link: `${BLOG_ORIGIN}/`,
+                    cta: "মূল সাইট খুলুন"
+                  }
+                ]
+              };
+
+              fs.writeFileSync("posts.json", JSON.stringify(output, null, 2) + "\n", "utf8");
+            })();
+          '
+
+      - name: Commit if posts.json changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add posts.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: sync posts.json from Blogger"
+            git push
+          fi
