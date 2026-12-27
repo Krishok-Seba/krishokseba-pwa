@@ -126,10 +126,62 @@
       padding: 14px;
     }
 
+    /* নতুন কৃষকের জন্য এক-নজরে স্প্রে/আবহাওয়া সতর্কতা */
+    .field-tip {
+      background: #fff;
+      border-left: 4px solid var(--primary);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: var(--primary-dark);
+    }
+
+    /* ৩টি বড় অ্যাকশন বোতাম */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 600px) {
+      .quick-actions { grid-template-columns: 1fr; }
+    }
+    .quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #b7dec4;
+      background: var(--accent);
+      color: var(--primary-dark);
+      text-decoration: none;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .quick-btn:hover {
+      background: #d8f0dc;
+      transform: translateY(-1px);
+    }
+    .quick-btn strong {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .quick-btn span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     .search-box {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .search-box input {
       flex: 1;
@@ -140,21 +192,35 @@
       font-size: 14px;
     }
 
-    /* ২০টি মেনু গ্রিড */
+    /* ২০টি মেনু গ্রিড (ডিফল্টভাবে ভাঁজ করা) */
     .section-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin: 4px 0 10px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--primary-dark);
+    }
+    .toggle-btn {
+      background: #fff;
+      color: var(--primary-dark);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
     }
     .menu-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 9px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
+    }
+    .menu-grid.collapsed {
+      display: none;
     }
     @media (max-width: 640px) {
       .menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -203,18 +269,28 @@
       font-size: 14px;
       line-height: 1.65;
     }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
     .btn {
       display: inline-block;
-      margin-top: 10px;
       background: var(--primary);
       color: #fff;
       text-decoration: none;
       padding: 8px 14px;
       border-radius: 8px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       border: none;
       cursor: pointer;
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary-dark);
+      border: 1px solid #cbd5e1;
     }
     .tool-grid {
       display: grid;
@@ -350,6 +426,30 @@
   </aside>
 
   <main>
+    <div class="field-tip" id="spray-tip">
+      🌤️ আজকের মাঠ পরামর্শ: সকাল বা বিকেলের শান্ত সময়ে স্প্রে করুন; প্রখর রোদ ও দমকা বাতাস এড়িয়ে চলুন।
+    </div>
+
+    <section class="quick-actions" aria-label="দ্রুত ৩টি কাজ">
+      <button type="button" class="quick-btn" data-key="dose">
+        <strong>⚖️ ডোজ ও জমি হিসাব</strong>
+        <span>ক্যালকুলেটর খুলুন</span>
+      </button>
+      <a
+        class="quick-btn"
+        href="https://www.krishokseba.com/p/pesticide-suggestion-for-farmers.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <strong>🧾 রোগ/পোকা ও প্রেসক্রিপশন</strong>
+        <span>মূল পরামর্শ পেজ খুলুন</span>
+      </a>
+      <button type="button" class="quick-btn" data-key="farming">
+        <strong>🌾 ফসল ও ধানের জাত</strong>
+        <span>চাষাবাদ ও জাত দেখুন</span>
+      </button>
+    </section>
+
     <div class="search-box">
       <input
         type="search"
@@ -357,14 +457,16 @@
         placeholder="বালাইনাশক, গ্রুপ, রোগ বা ফসল খুঁজুন..."
         aria-label="খুঁজুন"
       />
-      <button type="button" class="btn" style="margin-top:0;" id="reset-btn">সব</button>
+      <button type="button" class="btn" id="reset-btn">সব</button>
     </div>
 
     <div class="section-heading">
-      <span>ফিচার মেনু (২০টি)</span>
-      <span id="active-menu-label" style="font-size:12.5px; color:var(--muted);">জনপ্রিয় তথ্য</span>
+      <span id="active-menu-label">জনপ্রিয় তথ্য</span>
+      <button type="button" class="toggle-btn" id="toggle-menus-btn" aria-expanded="false">
+        সব ২০টি মেনু দেখুন
+      </button>
     </div>
-    <section class="menu-grid" id="menu-grid" aria-label="২০টি ফিচার মেনু"></section>
+    <section class="menu-grid collapsed" id="menu-grid" aria-label="২০টি ফিচার মেনু"></section>
 
     <section id="tool-panel"></section>
     <section id="app-content"></section>
@@ -426,6 +528,7 @@
       ]
     };
 
+    const BOOKMARK_KEY = 'krishok_bookmarked_posts';
     let FEED_DATA = { sections: {}, home: [], crops: [], saved: FALLBACK_DATA.saved };
     let currentKey = 'popular';
     let searchQuery = '';
@@ -452,6 +555,33 @@
       const trimmed = String(url).trim();
       if (/^(https?:\/\/|\.\/|\/)/i.test(trimmed)) return trimmed;
       return 'https://www.krishokseba.com/';
+    }
+
+    function getBookmarks() {
+      try {
+        const raw = localStorage.getItem(BOOKMARK_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function toggleBookmark(item) {
+      const list = getBookmarks();
+      const idx = list.findIndex(x => x.link === item.link && x.title === item.title);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.unshift({
+          title: item.title,
+          desc: cleanDesc(item.desc || ''),
+          link: safeUrl(item.link),
+          cta: item.cta || 'বিস্তারিত পড়ুন'
+        });
+      }
+      localStorage.setItem(BOOKMARK_KEY, JSON.stringify(list.slice(0, 30)));
+      renderPosts();
     }
 
     /* বাংলা সময় ও বার আপডেট */
@@ -642,10 +772,16 @@
 
     function getItemsForKey(key) {
       const sections = FEED_DATA.sections || {};
+      if (key === 'saved') {
+        const bookmarks = getBookmarks();
+        const baseSaved = Array.isArray(FEED_DATA.saved) ? FEED_DATA.saved : FALLBACK_DATA.saved;
+        return bookmarks.length ? [...bookmarks, ...baseSaved] : baseSaved;
+      }
       if (Array.isArray(sections[key]) && sections[key].length) return sections[key];
       if (key === 'popular' && Array.isArray(FEED_DATA.home) && FEED_DATA.home.length) return FEED_DATA.home;
-      if (key === 'pesticide' && Array.isArray(FEED_DATA.crops) && FEED_DATA.crops.length) return FEED_DATA.crops;
-      if (key === 'saved' && Array.isArray(FEED_DATA.saved) && FEED_DATA.saved.length) return FEED_DATA.saved;
+      if ((key === 'pesticide' || key === 'farming') && Array.isArray(FEED_DATA.crops) && FEED_DATA.crops.length) {
+        return FEED_DATA.crops;
+      }
       return FALLBACK_DATA[key] || FALLBACK_DATA.popular;
     }
 
@@ -653,6 +789,7 @@
       const container = document.getElementById('app-content');
       const q = searchQuery.trim().toLowerCase();
       let items = getItemsForKey(currentKey);
+      const bookmarks = getBookmarks();
 
       if (q) {
         const pool = Object.values(FEED_DATA.sections || {}).flat();
@@ -667,18 +804,38 @@
           <article class="card">
             <h2>কোনো তথ্য পাওয়া যায়নি</h2>
             <p>ব্লগারে এই লেবেলে নতুন পোস্ট যোগ করলে বা সার্চ শব্দ বদলালে এখানে দেখা যাবে।</p>
+            <div class="card-actions">
+              <a class="btn" href="https://www.krishokseba.com/p/pesticide-suggestion-for-farmers.html" target="_blank" rel="noopener noreferrer">প্রেসক্রিপশন পেজ খুলুন</a>
+            </div>
           </article>
         `;
         return;
       }
 
-      container.innerHTML = items.map(item => `
-        <article class="card">
-          <h2>${escapeHtml(item.title || 'কৃষি তথ্য')}</h2>
-          <p>${escapeHtml(cleanDesc(item.desc || ''))}</p>
-          <a class="btn" href="${escapeHtml(safeUrl(item.link))}" rel="noopener noreferrer">${escapeHtml(item.cta || 'বিস্তারিত পড়ুন')}</a>
-        </article>
-      `).join('');
+      container.innerHTML = items.map((item, i) => {
+        const cleanText = cleanDesc(item.desc || '');
+        const shortDesc = cleanText.length > 180 ? `${cleanText.slice(0, 177).trim()}...` : cleanText;
+        const isSaved = bookmarks.some(b => b.link === item.link && b.title === item.title);
+        return `
+          <article class="card">
+            <h2>${escapeHtml(item.title || 'কৃষি তথ্য')}</h2>
+            <p>${escapeHtml(shortDesc)}</p>
+            <div class="card-actions">
+              <a class="btn" href="${escapeHtml(safeUrl(item.link))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.cta || 'বিস্তারিত পড়ুন')}</a>
+              <button type="button" class="btn btn-outline save-btn" data-idx="${i}">
+                ${isSaved ? '✅ সংরক্ষিত' : '💾 সংরক্ষণ'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.save-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          if (items[idx]) toggleBookmark(items[idx]);
+        });
+      });
     }
 
     async function loadPosts() {
@@ -708,6 +865,14 @@
 
     document.getElementById('open-drawer').addEventListener('click', openDrawer);
     document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+    const toggleMenusBtn = document.getElementById('toggle-menus-btn');
+    const menuGridEl = document.getElementById('menu-grid');
+    toggleMenusBtn.addEventListener('click', () => {
+      const isCollapsed = menuGridEl.classList.toggle('collapsed');
+      toggleMenusBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      toggleMenusBtn.textContent = isCollapsed ? 'সব ২০টি মেনু দেখুন' : 'মেনু লুকান';
+    });
 
     document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
       btn.addEventListener('click', () => {
