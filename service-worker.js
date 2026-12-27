@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krishok-seba-v5';
+const CACHE_NAME = 'krishok-seba-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,79 +8,110 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          CORE_ASSETS.map((asset) =>
-            cache.add(new Request(asset, { cache: 'reload' }))
-          )
-        )
-      )
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        CORE_ASSETS.map(async (asset) => {
+          const req = new Request(asset, { cache: 'reload' });
+          const res = await fetch(req);
+          if (res && res.ok) {
+            await cache.put(asset, res);
+          }
+        })
+      );
+      await self.skipWaiting();
+    })
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const { request } = event;
+  if (request.method !== 'GET') return;
 
-  const url = new URL(event.request.url);
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
   const isDataOrHtml =
-    event.request.mode === 'navigate' ||
+    request.mode === 'navigate' ||
     url.pathname.endsWith('.json') ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('/');
 
   if (isDataOrHtml) {
     event.respondWith(
-      fetch(event.request, { cache: 'no-store' })
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-            return response;
+      (async () => {
+        try {
+          const networkResponse = await fetch(request, { cache: 'no-store' });
+          if (networkResponse && networkResponse.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+            event.waitUntil(cache.put(cacheKey, networkResponse.clone()).catch(() => {}));
+            return networkResponse;
           }
-          return caches.match(event.request).then((cached) => cached || response);
-        })
-        .catch(() =>
-          caches
-            .match(event.request)
-            .then((cached) => cached || caches.match('./index.html'))
-        )
+          const cached =
+            (await caches.match(request, { ignoreSearch: true })) ||
+            (await caches.match('./index.html'));
+          return cached || networkResponse;
+        } catch (_) {
+          const cached =
+            (await caches.match(request, { ignoreSearch: true })) ||
+            (await caches.match('./index.html')) ||
+            (await caches.match('./'));
+          return (
+            cached ||
+            new Response('অফলাইন: তথ্য পাওয়া যায়নি', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+            })
+          );
+        }
+      })()
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await caches.match(request, { ignoreSearch: true });
+
+      const networkPromise = fetch(request)
         .then((response) => {
           if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => null);
 
-      return cached || networkFetch;
-    })
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      const fresh = await networkPromise;
+      return (
+        fresh ||
+        new Response('অফলাইন রিসোর্স পাওয়া যায়নি', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        })
+      );
+    })()
   );
 });
