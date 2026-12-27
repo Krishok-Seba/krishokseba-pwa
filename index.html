@@ -14,7 +14,7 @@
   />
   <link
     rel="apple-touch-icon"
-    href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEipMq5O2_PSya0PD6MPB5ybAQj5dVq0Y0_tB6I9JVP_Hx42L_t8CMMenUJlKC2Rm7mwBAIPdpAbplyM9Bv5o3ReiDIVS-kYQQJQrHkz5SchuWOBHohyyC31zEUm8KOxajUSRuSpZetfsYrMno5TS1gT4FuDvyU9ifhxa00Es2RSRmInpoCJnCIa_nx-EoCM/s1600/krishok-seba-192x192.png"
+    href="https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150"
   />
   <style>
     :root {
@@ -46,68 +46,89 @@
     }
     button, input, select, textarea, a { font-family: inherit; }
 
-    /* ডানে 'কৃষক সেবা' ও বামে ড্রয়ার/স্ট্যাটাসসহ হেডার */
-    header {
+    /* বামে লোগো + কৃষক সেবা, ডানে স্ট্যাটাস আইকন + রিফ্রেশ + ড্রয়ার */
+    header.ks-header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--primary);
+      background: linear-gradient(135deg, #144d28 0%, #1f6f3b 65%, #2a8a4b 100%);
       color: #fff;
       padding: 12px 14px;
+      box-shadow: 0 4px 14px rgba(20, 77, 40, 0.22);
+    }
+    .ks-header-top {
+      max-width: 920px;
+      margin: 0 auto;
       display: flex;
-      flex-direction: row-reverse;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
-    .brand-right {
+    .ks-brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
     }
-    .brand-right h1 {
+    .ks-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+    .ks-brand h1 {
       margin: 0;
       font-size: 19px;
       font-weight: 700;
     }
-    .header-left {
+    .ks-header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
-    .icon-btn {
+    .ks-icon-pill,
+    .ks-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.28);
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 15px;
+      font-size: 16px;
       cursor: pointer;
     }
-    .net-pill {
-      font-size: 12px;
-      background: rgba(0, 0, 0, 0.18);
-      padding: 4px 9px;
-      border-radius: 999px;
+    .ks-icon-pill.offline {
+      background: rgba(245, 158, 11, 0.3);
+      border-color: rgba(254, 243, 199, 0.8);
     }
-
-    /* লোকেশন ও লাইভ সময় বার */
-    .meta-bar {
-      background: #eaf3ec;
-      border-bottom: 1px solid #cfe2d4;
-      padding: 8px 14px;
-      font-size: 13px;
-      color: #143d22;
-    }
-    .meta-inner {
+    .ks-header-meta {
       max-width: 920px;
-      margin: 0 auto;
+      margin: 8px auto 0;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 6px 12px;
+      font-size: 12.5px;
+    }
+    .ks-clock-badge {
+      background: rgba(0, 0, 0, 0.22);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .spin {
+      animation: ks-spin 0.7s linear infinite;
+    }
+    @keyframes ks-spin {
+      to { transform: rotate(360deg); }
     }
 
     #offline-banner {
@@ -192,7 +213,7 @@
       font-size: 14px;
     }
 
-    /* ২০টি মেনু গ্রিড (ডিফল্টভাবে ভাঁজ করা) */
+    /* ২০টি মেনু গ্রিড */
     .section-heading {
       display: flex;
       align-items: center;
@@ -397,23 +418,29 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand-right">
-      <span aria-hidden="true">🌿</span>
-      <h1>কৃষক সেবা</h1>
+  <header class="ks-header">
+    <div class="ks-header-top">
+      <div class="ks-brand">
+        <img
+          src="https://blogger.googleusercontent.com/img/a/AVvXsEjunuoZS1xvEQpvKBotCzys8H6-EEhchi7MjzAS1FwAjDrC170a_OnONJ3VzkgbdcujymXvCLYuC_uRX_fmn7XsPPL4UMBrVr_JRd-vCoOvqN2EVHYm7nK8OR5SDgxefypfZyvr9b69Pih2BYhZf_EIIO0y-KrD0iPv5I2A2yi-1MWmJoeNvFotH_H23qoR=s150"
+          alt="কৃষক সেবা লোগো"
+          class="ks-logo"
+        />
+        <h1>কৃষক সেবা</h1>
+      </div>
+
+      <div class="ks-header-actions">
+        <span id="net-icon" class="ks-icon-pill online" title="অনলাইন" aria-label="অনলাইন">📶</span>
+        <button type="button" class="ks-icon-btn" id="refresh-btn" title="রিফ্রেশ করুন" aria-label="রিফ্রেশ করুন">↻</button>
+        <button type="button" class="ks-icon-btn" id="open-drawer" title="মেনু খুলুন" aria-label="মেনু খুলুন">☰</button>
+      </div>
     </div>
-    <div class="header-left">
-      <button type="button" class="icon-btn" id="open-drawer" aria-label="মেনু খুলুন">☰</button>
-      <span id="net-status" class="net-pill">অনলাইন</span>
+
+    <div class="ks-header-meta">
+      <span id="location-text">📍 রাজবাড়ী সদর উপজেলা, রাজবাড়ী জেলা (২৩.৬৩০০°, ৮৯.৭২০০°)</span>
+      <span id="clock-text" class="ks-clock-badge">🕒 সন্ধ্যা ০৭:৩২:৪২ | রবিবার</span>
     </div>
   </header>
-
-  <div class="meta-bar">
-    <div class="meta-inner">
-      <span id="location-text">📍 রাজবাড়ী সদর উপজেলা, রাজবাড়ী জেলা (২৩.৬৩০০°, ৮৯.৭২০০°)</span>
-      <span id="clock-text">🕒 রাত ০২:১১:৪৬ | রবিবার</span>
-    </div>
-  </div>
 
   <div id="offline-banner">
     আপনি এখন অফলাইনে আছেন — সংরক্ষিত তথ্য ও অ্যাপ শেল দেখা যাচ্ছে।
@@ -426,6 +453,14 @@
   </aside>
 
   <main>
+    <div class="section-heading">
+      <span id="active-menu-label">জনপ্রিয় তথ্য</span>
+      <button type="button" class="toggle-btn" id="toggle-menus-btn" aria-expanded="true">
+        মেনু লুকান
+      </button>
+    </div>
+    <section class="menu-grid" id="menu-grid" aria-label="২০টি ফিচার মেনু"></section>
+
     <div class="field-tip" id="spray-tip">
       🌤️ আজকের মাঠ পরামর্শ: সকাল বা বিকেলের শান্ত সময়ে স্প্রে করুন; প্রখর রোদ ও দমকা বাতাস এড়িয়ে চলুন।
     </div>
@@ -459,14 +494,6 @@
       />
       <button type="button" class="btn" id="reset-btn">সব</button>
     </div>
-
-    <div class="section-heading">
-      <span id="active-menu-label">জনপ্রিয় তথ্য</span>
-      <button type="button" class="toggle-btn" id="toggle-menus-btn" aria-expanded="false">
-        সব ২০টি মেনু দেখুন
-      </button>
-    </div>
-    <section class="menu-grid collapsed" id="menu-grid" aria-label="২০টি ফিচার মেনু"></section>
 
     <section id="tool-panel"></section>
     <section id="app-content"></section>
@@ -840,7 +867,7 @@
 
     async function loadPosts() {
       try {
-        const res = await fetch('./posts.json', { cache: 'no-cache' });
+        const res = await fetch('./posts.json', { cache: 'no-store' });
         if (!res.ok) throw new Error('network');
         const data = await res.json();
         FEED_DATA = { ...FEED_DATA, ...data };
@@ -901,8 +928,27 @@
 
     function updateNetworkUI() {
       const online = navigator.onLine;
-      document.getElementById('offline-banner').style.display = online ? 'none' : 'block';
-      document.getElementById('net-status').textContent = online ? 'অনলাইন' : 'অফলাইন';
+      const banner = document.getElementById('offline-banner');
+      const netIcon = document.getElementById('net-icon');
+      if (banner) banner.style.display = online ? 'none' : 'block';
+      if (netIcon) {
+        netIcon.textContent = online ? '📶' : '📴';
+        netIcon.title = online ? 'অনলাইন' : 'অফলাইন';
+        netIcon.setAttribute('aria-label', online ? 'অনলাইন' : 'অফলাইন');
+        netIcon.classList.toggle('online', online);
+        netIcon.classList.toggle('offline', !online);
+      }
+    }
+
+    const refreshBtn = document.getElementById('refresh-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.classList.add('spin');
+        updateClock();
+        updateNetworkUI();
+        await loadPosts();
+        setTimeout(() => refreshBtn.classList.remove('spin'), 400);
+      });
     }
 
     window.addEventListener('online', updateNetworkUI);
