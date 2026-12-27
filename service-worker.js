@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krishok-seba-v6';
+const CACHE_NAME = 'krishok-seba-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -32,6 +32,10 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       );
+
+      // পুরোনো/বর্তমান ক্যাশ থেকে assetlinks.json মুছে ফেলুন
+      const cache = await caches.open(CACHE_NAME);
+      await cache.delete('./.well-known/assetlinks.json').catch(() => {});
       await self.clients.claim();
     })()
   );
@@ -43,6 +47,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Digital Asset Links ফাইল কখনোই SW ক্যাশ বা index.html ফলব্যাকে যাবে না
+  if (url.pathname.endsWith('/.well-known/assetlinks.json')) {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
 
   const isDataOrHtml =
     request.mode === 'navigate' ||
