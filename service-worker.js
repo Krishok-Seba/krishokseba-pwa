@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krishok-seba-v3';
+const CACHE_NAME = 'krishok-seba-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,9 +8,17 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_ASSETS.map((asset) =>
+            cache.add(new Request(asset, { cache: 'reload' }))
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -35,6 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const isDataOrHtml =
+    event.request.mode === 'navigate' ||
     url.pathname.endsWith('.json') ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('/');
@@ -46,10 +55,15 @@ self.addEventListener('fetch', (event) => {
           if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            return response;
           }
-          return response;
+          return caches.match(event.request).then((cached) => cached || response);
         })
-        .catch(() => caches.match(event.request))
+        .catch(() =>
+          caches
+            .match(event.request)
+            .then((cached) => cached || caches.match('./index.html'))
+        )
     );
     return;
   }
