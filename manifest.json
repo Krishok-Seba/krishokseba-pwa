@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "https://www.krishokseba.com/",
   "name": "কৃষক সেবা",
   "short_name": "কৃষক সেবা",
   "description": "কৃষকদের জন্য আধুনিক কৃষি তথ্য ও সেবা প্ল্যাটফর্ম",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "https://www.krishokseba.com/",
+  "scope": "https://www.krishokseba.com/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1f6f3b",
